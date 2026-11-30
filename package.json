@@ -10,7 +10,8 @@
         "lint:i18n": "node scripts/check-i18n.mjs",
         "typecheck": "tsc --noEmit",
         "format": "prettier --write .",
-        "agency:zip": "node scripts/package-agency-template.mjs"
+        "agency:zip": "node scripts/package-agency-template.mjs",
+        "agency:covers": "node scripts/generate-agency-covers.mjs"
     },
     "dependencies": {
         "@hookform/resolvers": "^5.9.1",
