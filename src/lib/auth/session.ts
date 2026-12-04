@@ -1,5 +1,6 @@
 import { AUTH_TOKEN_COOKIE_NAME, clearSession, initializeSession } from "@/lib/auth-session";
 import { clearTourState } from "@/lib/tours";
+import appSumoService from "@/services/appsumo";
 import authService from "@/services/auth";
 import type { LoginPayload, RegisterPayload } from "@/types/types";
 
@@ -24,6 +25,7 @@ export const PUBLIC_PATHS = [
   "/forgot-password",
   "/reset-password",
   "/verify",
+  "/appsumo",
   ...LEGAL_PATHS,
 ] as const;
 /**
@@ -31,7 +33,7 @@ export const PUBLIC_PATHS = [
  * `/reset-password` is left out so someone still signed in on this browser
  * can finish a reset from the emailed link.
  */
-export const GUEST_ONLY_PATHS = ["/sign-in", "/sign-up", "/forgot-password"] as const;
+export const GUEST_ONLY_PATHS = ["/sign-in", "/sign-up", "/forgot-password", "/appsumo"] as const;
 
 /** Signs in and writes the `authToken` + `authUser` cookies from the login response. */
 export async function signIn(payload: LoginPayload) {
@@ -44,6 +46,30 @@ export async function signIn(payload: LoginPayload) {
 export async function signUp(payload: RegisterPayload) {
   const { data } = await authService.register(payload);
   return initializeSession(data.user, data.token);
+}
+
+/**
+ * Redeems an AppSumo `code` (Flowcasta/Crewhir flow): trade it for the license,
+ * create the account on it, then open the session. Activate answers with a
+ * token like login; if it ever doesn't, this signs in with the same credentials.
+ */
+export async function activateAppSumo(
+  code: string,
+  account: { name: string; email: string; password: string },
+  licenseError: string,
+) {
+  const oauth = await appSumoService.license({ code });
+  const licenseKey = oauth.license?.license_key;
+  if (!oauth.success || !licenseKey) throw new Error(licenseError);
+  const activated = await appSumoService.activate({
+    license_key: licenseKey,
+    ...account,
+    password_confirmation: account.password,
+  });
+  clearTourState();
+  if (activated.user && activated.token) return initializeSession(activated.user, activated.token);
+  if (activated.success === false) throw new Error(activated.message || licenseError);
+  return signIn({ email: account.email, password: account.password });
 }
 
 /** Revokes the token on the backend (best effort), then clears the cookies. */

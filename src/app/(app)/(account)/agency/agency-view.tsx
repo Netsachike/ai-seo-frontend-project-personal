@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   BookOpenCheckIcon,
@@ -49,16 +50,26 @@ type AgencyResource = {
   category: Category;
   version: string;
   icon: LucideIcon;
-  /** Local files download; links open in a new tab. Null until the asset is published. */
-  downloadUrl: string | null;
+  /** Local files download; links open in a new tab. `DRIVE_LINK_PLACEHOLDER` until the asset is published. */
+  downloadUrl: string;
   previewUrl?: string;
   isNew?: boolean;
 };
 
 /**
- * Rankoya's agency kit. The files are being produced; until a resource has a
- * `downloadUrl`, its card says it's coming. Replace the nulls with links to
- * the published assets (under /public/agency or a shared drive).
+ * Stands in for a Google Drive share link that hasn't been pasted in yet. A card
+ * whose `downloadUrl` is still this says "Coming soon" instead of linking out.
+ */
+const DRIVE_LINK_PLACEHOLDER = "https://drive.google.com/PLACEHOLDER";
+
+const isPublished = (resource: AgencyResource) => resource.downloadUrl !== DRIVE_LINK_PLACEHOLDER;
+
+/** Card cover, drawn by `npm run agency:covers` (scripts/generate-agency-covers.mjs). */
+const coverSrc = (id: ResourceId) => `/agency/covers/${id}.jpg`;
+
+/**
+ * Rankoya's agency kit. Replace each DRIVE_LINK_PLACEHOLDER with the file's
+ * Google Drive (or Docs) share link once it's published.
  */
 const agencyResources: AgencyResource[] = [
   {
@@ -75,17 +86,66 @@ const agencyResources: AgencyResource[] = [
     category: "reports",
     version: "v1.0",
     icon: FileBarChart2Icon,
-    downloadUrl: null,
+    downloadUrl: DRIVE_LINK_PLACEHOLDER, // TODO: Drive link for the client report template
     isNew: true,
   },
-  { id: "auditDeck", category: "reports", version: "v1.0", icon: PresentationIcon, downloadUrl: null, isNew: true },
-  { id: "proposal", category: "sales", version: "v1.0", icon: LayoutTemplateIcon, downloadUrl: null },
-  { id: "pricingSheet", category: "sales", version: "v1.0", icon: ClipboardListIcon, downloadUrl: null },
-  { id: "outreach", category: "sales", version: "v1.0", icon: MailIcon, downloadUrl: null },
-  { id: "discoveryScript", category: "sales", version: "v1.0", icon: PhoneCallIcon, downloadUrl: null },
-  { id: "onboarding", category: "delivery", version: "v1.0", icon: BookOpenCheckIcon, downloadUrl: null },
-  { id: "contentBrief", category: "delivery", version: "v1.0", icon: FileBarChart2Icon, downloadUrl: null },
-  { id: "contract", category: "legal", version: "v1.0", icon: FileSignatureIcon, downloadUrl: null },
+  {
+    id: "auditDeck",
+    category: "reports",
+    version: "v1.0",
+    icon: PresentationIcon,
+    downloadUrl: DRIVE_LINK_PLACEHOLDER, // TODO: Drive link for the audit deck
+    isNew: true,
+  },
+  {
+    id: "proposal",
+    category: "sales",
+    version: "v1.0",
+    icon: LayoutTemplateIcon,
+    downloadUrl: DRIVE_LINK_PLACEHOLDER, // TODO: Drive link for the proposal template
+  },
+  {
+    id: "pricingSheet",
+    category: "sales",
+    version: "v1.0",
+    icon: ClipboardListIcon,
+    downloadUrl: DRIVE_LINK_PLACEHOLDER, // TODO: Drive link for the pricing sheet
+  },
+  {
+    id: "outreach",
+    category: "sales",
+    version: "v1.0",
+    icon: MailIcon,
+    downloadUrl: DRIVE_LINK_PLACEHOLDER, // TODO: Drive link for the outreach emails
+  },
+  {
+    id: "discoveryScript",
+    category: "sales",
+    version: "v1.0",
+    icon: PhoneCallIcon,
+    downloadUrl: DRIVE_LINK_PLACEHOLDER, // TODO: Drive link for the discovery call script
+  },
+  {
+    id: "onboarding",
+    category: "delivery",
+    version: "v1.0",
+    icon: BookOpenCheckIcon,
+    downloadUrl: DRIVE_LINK_PLACEHOLDER, // TODO: Drive link for the onboarding checklist
+  },
+  {
+    id: "contentBrief",
+    category: "delivery",
+    version: "v1.0",
+    icon: FileBarChart2Icon,
+    downloadUrl: DRIVE_LINK_PLACEHOLDER, // TODO: Drive link for the content brief
+  },
+  {
+    id: "contract",
+    category: "legal",
+    version: "v1.0",
+    icon: FileSignatureIcon,
+    downloadUrl: DRIVE_LINK_PLACEHOLDER, // TODO: Drive link for the contract
+  },
 ];
 
 const CATEGORIES: Category[] = ["reports", "sales", "delivery", "legal"];
@@ -113,7 +173,7 @@ function AgencyKit() {
   const [filter, setFilter] = React.useState<Category | "all">("all");
 
   const newResources = agencyResources.filter((resource) => resource.isNew).length;
-  const ready = agencyResources.filter((resource) => resource.downloadUrl).length;
+  const ready = agencyResources.filter(isPublished).length;
   const visible = filter === "all" ? agencyResources : agencyResources.filter((r) => r.category === filter);
 
   return (
@@ -163,31 +223,41 @@ function AgencyKit() {
       <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {visible.map((resource) => {
           const Icon = resource.icon;
-          const localDownload = resource.downloadUrl?.startsWith("/");
+          const published = isPublished(resource);
+          const localDownload = resource.downloadUrl.startsWith("/");
           return (
             <li key={resource.id} className="flex">
-              <Card className="w-full gap-4">
-                <div className="flex items-start justify-between gap-3">
-                  <span
-                    aria-hidden
-                    className={cn("grid size-11 place-items-center rounded-lg", categoryTone[resource.category])}
-                  >
-                    <Icon className="size-5" />
-                  </span>
-                  <div className="flex flex-wrap items-center justify-end gap-1.5">
+              <Card className="group w-full gap-4 overflow-hidden pt-0">
+                <div className="relative -mx-5 aspect-video overflow-hidden border-b border-border bg-surface-2">
+                  <Image
+                    src={coverSrc(resource.id)}
+                    alt=""
+                    fill
+                    sizes="(min-width: 1280px) 33vw, (min-width: 768px) 50vw, 100vw"
+                    className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
+                  />
+                  <div className="absolute end-3 top-3 flex flex-wrap items-center justify-end gap-1.5">
                     {resource.isNew && (
                       <Badge variant="success" shape="pill">
                         {t("new")}
                       </Badge>
                     )}
-                    <Badge variant="outline" shape="pill" className="num">
+                    <Badge variant="outline" shape="pill" className="num bg-surface">
                       {resource.version}
                     </Badge>
                   </div>
                 </div>
                 <div className="flex flex-1 flex-col gap-1">
-                  <p className="text-overline text-fg-2">{t(`categories.${resource.category}`)}</p>
-                  <h2 className="text-h3 text-fg">{t(`resources.${resource.id}.title`)}</h2>
+                  <div className="flex items-center gap-2">
+                    <span
+                      aria-hidden
+                      className={cn("grid size-7 place-items-center rounded-md", categoryTone[resource.category])}
+                    >
+                      <Icon className="size-4" />
+                    </span>
+                    <p className="text-overline text-fg-2">{t(`categories.${resource.category}`)}</p>
+                  </div>
+                  <h2 className="mt-1 text-h3 text-fg">{t(`resources.${resource.id}.title`)}</h2>
                   <p className="text-small text-fg-2">{t(`resources.${resource.id}.description`)}</p>
                 </div>
                 <div className="flex gap-2">
@@ -199,7 +269,7 @@ function AgencyKit() {
                       </a>
                     </Button>
                   )}
-                  {resource.downloadUrl ? (
+                  {published ? (
                     <Button asChild size="sm" variant="primary" className="flex-1">
                       <a
                         href={resource.downloadUrl}

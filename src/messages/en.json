@@ -688,6 +688,26 @@
       "consent": "By creating an account you agree to the <terms>Terms</terms> and <privacy>Privacy policy</privacy>.",
       "haveAccount": "Already have an account? <link>Sign in</link>"
     },
+    "appsumo": {
+      "metaTitle": "Activate your AppSumo deal",
+      "title": "Activate your AppSumo deal",
+      "description": "Create your account to redeem your lifetime licence.",
+      "name": "Full name",
+      "email": "Email",
+      "password": "Password",
+      "confirm": "Confirm password",
+      "mismatch": "The passwords don't match.",
+      "workspace": "Company or team name",
+      "workspaceHelper": "This becomes your first workspace. You can rename it later.",
+      "workspacePlaceholder": "Northwind Team",
+      "submit": "Activate account",
+      "failed": "We couldn't activate your licence. Try again.",
+      "licenseFailed": "AppSumo couldn't confirm this licence. Open the activation link from your purchase again.",
+      "missingTitle": "This activation link is incomplete",
+      "missingBody": "Open the activation link from your AppSumo purchase again. It carries the code that redeems your deal.",
+      "alreadyActivated": "Already activated? <link>Sign in</link>",
+      "haveAccount": "Already have an account? <link>Sign in</link>"
+    },
     "forgot": {
       "metaTitle": "Reset password",
       "title": "Forgot your password?",

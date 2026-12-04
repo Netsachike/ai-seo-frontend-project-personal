@@ -875,6 +875,43 @@ export interface RegisterPayload {
   password: string;
 }
 
+// AppSumo activation (same contract as Flowcasta and Crewhir)
+
+/** `POST /appsumo/oauth`: trades the `code` AppSumo puts on the redirect for the buyer's license. */
+export interface AppSumoOAuthPayload {
+  code: string;
+}
+
+export interface AppSumoOAuthResponse {
+  success: boolean;
+  license?: {
+    license_key: string;
+    status: string;
+    tier: number;
+    user_fingerprint?: string;
+    scopes?: string[];
+  };
+  errors?: Record<string, string[]> | null;
+}
+
+/** `POST /appsumo/activate`: the license plus the new account's details. */
+export interface AppSumoActivatePayload {
+  license_key: string;
+  name: string;
+  email: string;
+  password: string;
+  password_confirmation: string;
+}
+
+/** Answers like login (token and user at the top level), so the account is signed in straight away. */
+export interface AppSumoActivateResponse {
+  success: boolean;
+  message?: string;
+  token?: string;
+  user?: User;
+  errors?: Record<string, string[]> | null;
+}
+
 /** `POST /login` → `data`. `user` is the full User model (see `User` above). */
 export interface LoginData {
   user: User;
