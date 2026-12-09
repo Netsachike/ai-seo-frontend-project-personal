@@ -2,20 +2,33 @@
 
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CheckIcon, FolderDownIcon, XIcon } from "lucide-react";
+import { CheckIcon, CoinsIcon, FolderDownIcon, XIcon } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
 import { toast } from "@/lib/toast";
 import { getErrorMessage } from "@/lib/errors";
 import { getActivePlan, type PlanName } from "@/lib/plan";
-import { getNextBillingDate } from "@/lib/subscription";
-import { getPlanPriceId, type BillingPeriod } from "@/lib/paddle-config";
-import { PLAN_PRICES, WHITE_LABEL_TIERS, type WhiteLabelTier } from "@/config/pricing";
+import {
+  CREDIT_PACK_PRICE_IDS,
+  PLAN_PRICE_IDS,
+  WHITE_LABEL_PRICE_IDS,
+  type CreditPack,
+  type PaidPlan,
+} from "@/lib/paddle-config";
+import {
+  CREDIT_PACKS,
+  CREDIT_PACKS_ON_SALE,
+  PLAN_PRICES,
+  WHITE_LABEL_TIERS,
+  type WhiteLabelTier,
+} from "@/config/pricing";
+import { PLAN_ENTITLEMENTS, type BooleanFeature, type CountedResource } from "@/config/entitlements";
 import SubscriptionService from "@/services/subscriptions";
 import { PaddleContext } from "@/providers/paddle-provider";
 import { accountHref } from "@/features/account/routes";
 import { useSessionUser } from "@/features/account/use-session-user";
+import { usePaddlePrices } from "@/features/account/use-paddle-prices";
 // White Label gate off for testing the custom domain flow; restore before launch.
 // import { useWhiteLabelAccess } from "@/features/account/use-white-label-access";
 import { ConfirmDialog } from "@/components/account/confirm-dialog";
@@ -28,113 +41,95 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import type en from "@/messages/en.json";
 
-type PaidPlan = Exclude<PlanName, "free">;
-type FeatureKey = keyof (typeof en)["account"]["upgrade"]["features"];
+type WhiteLabelFeatureKey = keyof (typeof en)["account"]["upgrade"]["features"];
+
+/** One line on a card, already translated. */
+type FeatureLine = { key: string; label: string; included: boolean };
+
 type CardKey = PaidPlan | WhiteLabelTier;
 
 type PlanCard = {
   key: CardKey;
-  /** Subscription plan key; White Label licences are one-time and have none. */
-  planKey: PlanName | WhiteLabelTier;
-  features: { key: FeatureKey; included: boolean }[];
   variant: "primary" | "secondary" | "agent";
   popular: boolean;
-  isOneTime?: boolean;
-  /** Direct Paddle price ID: used for the one-time White Label licences. */
-  paddlePriceId?: string;
+  /** White Label licences are standalone add-ons, not plans. */
+  isAddon?: boolean;
+  paddlePriceId: string;
+  /** Hardcoded USD price shown when Paddle has no live price. */
+  defaultPrice: number | null;
 };
 
-// Plan hierarchy: decides whether a card is an upgrade, downgrade or cancellation.
+// Plan hierarchy: decides whether a card is an upgrade or already covered.
 const PLAN_RANK: Record<PlanName, number> = { free: 0, professional: 1, agency: 2, reseller: 3 };
 
-type PlanAction = "current" | "upgrade" | "downgrade" | "cancel";
+/** Plans are one-time: a lower plan is already included, never a downgrade. */
+type PlanAction = "current" | "upgrade" | "included";
 
 function getPlanAction(cardPlan: PlanName, activePlan: PlanName): PlanAction {
   if (cardPlan === activePlan) return "current";
-  // Moving to Free from any paid plan is a cancellation.
-  if (cardPlan === "free") return "cancel";
-  return PLAN_RANK[cardPlan] > PLAN_RANK[activePlan] ? "upgrade" : "downgrade";
+  return PLAN_RANK[cardPlan] > PLAN_RANK[activePlan] ? "upgrade" : "included";
 }
 
-const feature = (key: FeatureKey, included = true) => ({ key, included });
+const PAID_PLANS: readonly PaidPlan[] = ["professional", "agency", "reseller"];
 
-const PLANS: PlanCard[] = [
-  {
-    key: "professional",
-    planKey: "professional",
-    variant: "primary",
-    popular: false,
-    features: [
-      feature("aiVisibility"),
-      feature("rankings"),
-      feature("competitors"),
-      feature("audit"),
-      feature("agentArticles"),
-      feature("telegram"),
-      feature("team", false),
-      feature("workspaces", false),
-      feature("agencyKit", false),
-      feature("resellerConsole", false),
-    ],
-  },
-  {
-    key: "agency",
-    planKey: "agency",
-    variant: "secondary",
-    popular: false,
-    features: [
-      feature("everythingGrowth"),
-      feature("team"),
-      feature("multiBrand"),
-      feature("clientReports"),
-      feature("agencyKit"),
-      feature("autopilot"),
-      feature("resellerConsole", false),
-      feature("unlimitedWorkspaces", false),
-      feature("unlimitedTeam", false),
-    ],
-  },
-  {
-    key: "reseller",
-    planKey: "reseller",
-    variant: "agent",
-    popular: true,
-    features: [
-      feature("everythingAgency"),
-      feature("resellerConsole"),
-      feature("resellerAccounts"),
-      feature("unlimitedWorkspaces"),
-      feature("unlimitedTeam"),
-      feature("partnerSupport"),
-    ],
-  },
-];
+const PLANS: PlanCard[] = PAID_PLANS.map((plan) => ({
+  key: plan,
+  variant: plan === "professional" ? "primary" : plan === "agency" ? "secondary" : "agent",
+  popular: plan === "agency",
+  paddlePriceId: PLAN_PRICE_IDS[plan],
+  defaultPrice: PLAN_PRICES[plan],
+}));
 
 const WHITELABEL_PLANS: PlanCard[] = (["whitelabel_starter", "whitelabel_pro", "whitelabel_unlimited"] as const).map(
   (tier) => ({
     key: tier,
-    planKey: tier,
     variant: tier === "whitelabel_pro" ? "agent" : "secondary",
     popular: tier === "whitelabel_pro",
-    isOneTime: true,
-    paddlePriceId: getPlanPriceId(tier, "one-time"),
-    features: [
-      feature("wlSeats"),
-      feature("wlPricing"),
-      feature("wlBrand"),
-      feature("wlDashboard"),
-      feature("wlKit"),
-      feature("wlSupport"),
-    ],
+    isAddon: true,
+    paddlePriceId: WHITE_LABEL_PRICE_IDS[tier],
+    defaultPrice: WHITE_LABEL_TIERS[tier].price,
   }),
 );
 
-type UpgradeTab = "app" | "whitelabel";
+const WHITELABEL_FEATURES: WhiteLabelFeatureKey[] = [
+  "wlSeats",
+  "wlPricing",
+  "wlBrand",
+  "wlDashboard",
+  "wlKit",
+  "wlSupport",
+];
+
+const CREDIT_PACK_KEYS = Object.keys(CREDIT_PACK_PRICE_IDS) as CreditPack[];
+
+/** Order the plan features are listed in on the cards. */
+const BOOLEAN_FEATURES: BooleanFeature[] = [
+  "aiVisibility",
+  "rankTracking",
+  "keywordResearch",
+  "competitorAnalysis",
+  "contentGeneration",
+  "aiAssistant",
+  "agency",
+  "contentPlanning",
+  "customDomain",
+  "reseller",
+];
+const COUNTED_RESOURCES: CountedResource[] = ["websites", "publishingSites", "integrations", "teamMembers"];
+
+const ALL_PRICE_IDS = [
+  ...Object.values(PLAN_PRICE_IDS),
+  ...Object.values(WHITE_LABEL_PRICE_IDS),
+  ...Object.values(CREDIT_PACK_PRICE_IDS),
+];
+
+type UpgradeTab = "app" | "whitelabel" | "credits";
 
 /** Reads ?tab in a Suspense-isolated child, like the settings page. */
 function UpgradeParamsReader({ onChange }: { onChange: (tab: UpgradeTab) => void }) {
   const searchParams = useSearchParams();
-  const tab: UpgradeTab = searchParams.get("tab") === "whitelabel" ? "whitelabel" : "app";
+  const param = searchParams.get("tab");
+  const tab: UpgradeTab = param === "whitelabel" || param === "credits" ? param : "app";
   React.useEffect(() => {
     onChange(tab);
   }, [tab, onChange]);
@@ -142,9 +137,9 @@ function UpgradeParamsReader({ onChange }: { onChange: (tab: UpgradeTab) => void
 }
 
 /**
- * Plans and White Label licences, checked out with Paddle. Free or
- * already-cancelled accounts go straight to checkout; an active paid plan is
- * confirmed first, cancelled, and then the new plan opens in checkout.
+ * Plans, White Label licences and credit packs, all one-time Paddle prices.
+ * Plans follow docs/Rankoya_Subscription_Tiers_5934.pdf; prices come from
+ * Paddle when the price ID is set, otherwise the defaults in config/pricing.
  */
 export function UpgradeView() {
   const t = useTranslations("account.upgrade");
@@ -155,26 +150,17 @@ export function UpgradeView() {
   const handleTabParam = React.useCallback((tab: UpgradeTab) => setActiveTab(tab), []);
 
   const { paddle, paddleReady, paddleConfigured } = React.useContext(PaddleContext);
+  const livePrices = usePaddlePrices(ALL_PRICE_IDS);
   const sessionUser = useSessionUser();
-  const [period, setPeriod] = React.useState<BillingPeriod>("annually");
   const activePlan = getActivePlan(sessionUser?.subscriptions);
   const activeSubscription = sessionUser?.subscriptions?.subscription;
   const activePlanLabel = tPlan(`${activePlan}.label`);
-  const nextBillingDate = getNextBillingDate(activeSubscription);
-  const formatDate = (date: Date) => format.dateTime(date, { dateStyle: "long" });
 
-  // The plan is already set to expire (renewal cancelled) when is_cancelled is 1 or true.
-  const isCancelled = Boolean(activeSubscription?.is_cancelled);
-  const endDate = activeSubscription?.end_date ? new Date(activeSubscription.end_date) : null;
-  const endDateValid = endDate && !Number.isNaN(endDate.getTime()) ? endDate : null;
-  const expireNotice =
-    isCancelled && activePlan !== "free"
-      ? t("expireNotice", {
-          plan: activePlanLabel,
-          hasDate: endDateValid ? "yes" : "no",
-          date: endDateValid ? formatDate(endDateValid) : "",
-        })
-      : null;
+  // Accounts still on a legacy recurring Paddle plan must stop it before buying a one-time plan.
+  const hasRecurringPlan =
+    activePlan !== "free" &&
+    !activeSubscription?.is_cancelled &&
+    (activeSubscription?.type === "monthly" || activeSubscription?.type === "yearly");
 
   // The agency kit ships with the White Label add-on: cookie first, then the backend.
   // White Label gate off for testing the custom domain flow; restore before launch.
@@ -190,20 +176,23 @@ export function UpgradeView() {
   }, [router]);
 
   const [pendingPlan, setPendingPlan] = React.useState<PlanCard | null>(null);
-  const [pendingAction, setPendingAction] = React.useState<PlanAction | null>(null);
   const [isProcessing, setIsProcessing] = React.useState(false);
 
   const cardName = React.useCallback(
     (plan: PlanCard) =>
-      plan.isOneTime ? t(`whiteLabelPlans.${plan.key as WhiteLabelTier}.name`) : tPlan(`${plan.key as PaidPlan}.label`),
+      plan.isAddon ? t(`whiteLabelPlans.${plan.key as WhiteLabelTier}.name`) : tPlan(`${plan.key as PaidPlan}.label`),
     [t, tPlan],
   );
 
-  const openCheckout = React.useCallback(
-    (plan: PlanCard) => {
-      // White Label licences carry their own one-time price ID.
-      const priceId = plan.paddlePriceId || getPlanPriceId(plan.planKey, period);
+  /** Paddle's formatted price, else the hardcoded default, else null ("price coming soon"). */
+  const displayPrice = React.useCallback(
+    (priceId: string, fallback: number | null) =>
+      (priceId && livePrices[priceId]) || (fallback != null ? format.number(fallback, "currency") : null),
+    [livePrices, format],
+  );
 
+  const openCheckout = React.useCallback(
+    (priceId: string) => {
       if (!priceId) {
         toast.error(t("errors.noPrice"));
         return;
@@ -213,7 +202,7 @@ export function UpgradeView() {
         return;
       }
       try {
-        // customData.userId lets the backend webhook attribute the payment.
+        // customData lets the backend webhook attribute the payment.
         paddle.Checkout.open({
           items: [{ priceId, quantity: 1 }],
           customer: { email: sessionUser?.email ?? "" },
@@ -228,88 +217,81 @@ export function UpgradeView() {
         toast.error(getErrorMessage(error, t("errors.checkout")));
       }
     },
-    [paddle, paddleReady, period, sessionUser, t],
+    [paddle, paddleReady, sessionUser, t],
   );
 
   const handleCardAction = React.useCallback(
-    (plan: PlanCard, action: PlanAction) => {
-      if (action === "current") return;
-
-      // White Label licences are standalone purchases: straight to checkout.
-      if (plan.paddlePriceId || plan.planKey.startsWith("whitelabel_")) {
+    (plan: PlanCard) => {
+      if (plan.isAddon) {
         if (!plan.paddlePriceId) {
           toast.error(t("errors.noPriceContact"));
           return;
         }
-        openCheckout(plan);
+        openCheckout(plan.paddlePriceId);
         return;
       }
-
-      // Free accounts and plans already set to expire have nothing to confirm.
-      if ((action === "upgrade" || action === "downgrade") && (activePlan === "free" || isCancelled)) {
-        openCheckout(plan);
+      if (hasRecurringPlan) {
+        setPendingPlan(plan);
         return;
       }
-
-      // Active paid plan: confirm the immediate switch (or the cancellation).
-      setPendingPlan(plan);
-      setPendingAction(action);
+      openCheckout(plan.paddlePriceId);
     },
-    [activePlan, isCancelled, openCheckout, t],
+    [hasRecurringPlan, openCheckout, t],
   );
 
-  const closeModal = React.useCallback(() => {
-    if (isProcessing) return;
-    setPendingPlan(null);
-    setPendingAction(null);
-  }, [isProcessing]);
-
   const confirmPlanChange = React.useCallback(async () => {
-    if (!pendingAction) return;
+    if (!pendingPlan) return;
     setIsProcessing(true);
     try {
-      // Every plan change cancels the current subscription first; the new
-      // plan is then bought in checkout. Cancel-only stops here.
       if (activeSubscription?.id != null) {
         await SubscriptionService.cancelSubscription(activeSubscription.id);
       }
-      if (pendingAction === "cancel") {
-        toast.success(t("cancelled"));
-      } else if (pendingPlan) {
-        openCheckout(pendingPlan);
-      }
+      openCheckout(pendingPlan.paddlePriceId);
       setPendingPlan(null);
-      setPendingAction(null);
     } catch (error) {
       toast.error(getErrorMessage(error, t("errors.update")));
     } finally {
       setIsProcessing(false);
     }
-  }, [pendingAction, pendingPlan, activeSubscription, openCheckout, t]);
+  }, [pendingPlan, activeSubscription, openCheckout, t]);
 
-  const isCancelFlow = pendingAction === "cancel";
-  const isDowngradeFlow = pendingAction === "downgrade";
+  /** Card lines from the entitlements table: limits first, then what's new or still missing at this tier. */
+  const planFeatures = React.useCallback(
+    (plan: PaidPlan): FeatureLine[] => {
+      const rank = PLAN_RANK[plan];
+      const current = PLAN_ENTITLEMENTS[plan];
+      const previous = rank > 1 ? PLAN_ENTITLEMENTS[PAID_PLANS[rank - 2]] : null;
+      const lines: FeatureLine[] = [];
+
+      if (previous) {
+        const previousPlan = PAID_PLANS[rank - 2];
+        lines.push({
+          key: "inherit",
+          label: t("tierFeatures.everythingIn", { plan: tPlan(`${previousPlan}.label`) }),
+          included: true,
+        });
+      }
+      for (const resource of COUNTED_RESOURCES) {
+        const limit = current[resource];
+        lines.push({
+          key: resource,
+          label: limit == null ? t(`limits.${resource}Unlimited`) : t(`limits.${resource}`, { count: limit }),
+          included: true,
+        });
+      }
+      for (const feature of BOOLEAN_FEATURES) {
+        const included = current[feature];
+        // Lower tiers already listed what they include; show only what's new here, plus what's still missing.
+        if (previous && included && previous[feature]) continue;
+        lines.push({ key: feature, label: t(`tierFeatures.${feature}`), included });
+      }
+      return lines;
+    },
+    [t, tPlan],
+  );
+
   const pendingName = pendingPlan ? cardName(pendingPlan) : "";
-  const renewalDate = nextBillingDate ? formatDate(nextBillingDate) : "";
-
-  const dialogTitle = isCancelFlow
-    ? t("confirm.cancelTitle", { plan: activePlanLabel })
-    : isDowngradeFlow
-      ? t("confirm.downgradeTitle", { plan: pendingName })
-      : t("confirm.upgradeTitle", { plan: pendingName });
-
   const strong = (chunks: React.ReactNode) => <strong className="font-semibold text-fg">{chunks}</strong>;
-  const dialogBody = isCancelFlow
-    ? t("confirm.cancelBody", { plan: activePlanLabel, hasDate: renewalDate ? "yes" : "no", date: renewalDate })
-    : isDowngradeFlow
-      ? t.rich("confirm.downgradeBody", {
-          plan: activePlanLabel,
-          next: pendingName,
-          hasDate: endDateValid ? "yes" : "no",
-          date: endDateValid ? formatDate(endDateValid) : "",
-          strong,
-        })
-      : t.rich("confirm.upgradeBody", { plan: activePlanLabel, next: pendingName, strong });
 
   return (
     <div className="flex flex-col gap-6">
@@ -320,20 +302,11 @@ export function UpgradeView() {
       <PageHeader title={t("title")} description={t("description")} />
 
       <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as UpgradeTab)} className="gap-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <TabsList variant="segmented">
-            <TabsTrigger value="app">{t("tabs.app")}</TabsTrigger>
-            <TabsTrigger value="whitelabel">{t("tabs.whitelabel")}</TabsTrigger>
-          </TabsList>
-          {activeTab === "app" && (
-            <Tabs value={period} onValueChange={(value) => setPeriod(value as BillingPeriod)}>
-              <TabsList variant="segmented" aria-label={t("period.label")}>
-                <TabsTrigger value="monthly">{t("period.monthly")}</TabsTrigger>
-                <TabsTrigger value="annually">{t("period.annually")}</TabsTrigger>
-              </TabsList>
-            </Tabs>
-          )}
-        </div>
+        <TabsList variant="segmented" className="self-start">
+          <TabsTrigger value="app">{t("tabs.app")}</TabsTrigger>
+          <TabsTrigger value="whitelabel">{t("tabs.whitelabel")}</TabsTrigger>
+          <TabsTrigger value="credits">{t("tabs.credits")}</TabsTrigger>
+        </TabsList>
 
         {!paddleConfigured && (
           <p role="status" className="rounded-md bg-warning-bg px-4 py-3 text-small text-fg-2">
@@ -348,11 +321,12 @@ export function UpgradeView() {
                 key={plan.key}
                 plan={plan}
                 name={cardName(plan)}
-                period={period}
-                action={getPlanAction(plan.planKey as PlanName, activePlan)}
+                description={t(`planCopy.${plan.key as PaidPlan}`)}
+                price={displayPrice(plan.paddlePriceId, plan.defaultPrice)}
+                features={planFeatures(plan.key as PaidPlan)}
+                action={getPlanAction(plan.key as PaidPlan, activePlan)}
                 paddleReady={paddleReady}
                 paddleConfigured={paddleConfigured}
-                expireNotice={expireNotice}
                 onAction={handleCardAction}
               />
             ))}
@@ -382,18 +356,45 @@ export function UpgradeView() {
           </section>
 
           <ul className="grid items-stretch gap-5 md:grid-cols-2 xl:grid-cols-3">
-            {WHITELABEL_PLANS.map((plan) => (
-              <PricingCard
-                key={plan.key}
-                plan={plan}
-                name={cardName(plan)}
-                period={period}
-                // White Label licences always show as a purchase.
-                action="upgrade"
+            {WHITELABEL_PLANS.map((plan) => {
+              const seats = WHITE_LABEL_TIERS[plan.key as WhiteLabelTier].seats;
+              return (
+                <PricingCard
+                  key={plan.key}
+                  plan={plan}
+                  name={cardName(plan)}
+                  description={
+                    seats ? t("whiteLabelPlans.seats", { count: seats }) : t("whiteLabelPlans.unlimitedSeats")
+                  }
+                  price={displayPrice(plan.paddlePriceId, plan.defaultPrice)}
+                  features={WHITELABEL_FEATURES.map((key) => ({
+                    key,
+                    label: t(`features.${key}`, { seats: seats ?? 0 }),
+                    included: true,
+                  }))}
+                  // White Label licences always show as a purchase.
+                  action="upgrade"
+                  paddleReady={paddleReady}
+                  paddleConfigured={paddleConfigured}
+                  onAction={handleCardAction}
+                />
+              );
+            })}
+          </ul>
+        </TabsContent>
+
+        <TabsContent value="credits" className="flex flex-col gap-4">
+          <p className="text-small text-fg-2">{t("creditPacks.intro")}</p>
+          <ul className="grid items-stretch gap-5 sm:grid-cols-2 xl:grid-cols-5">
+            {CREDIT_PACK_KEYS.map((pack) => (
+              <CreditPackCard
+                key={pack}
+                name={t(`creditPacks.${pack}`)}
+                credits={CREDIT_PACKS[pack].credits}
+                price={displayPrice(CREDIT_PACK_PRICE_IDS[pack], CREDIT_PACKS[pack].price)}
+                onSale={CREDIT_PACKS_ON_SALE && Boolean(CREDIT_PACK_PRICE_IDS[pack])}
                 paddleReady={paddleReady}
-                paddleConfigured={paddleConfigured}
-                expireNotice={null}
-                onAction={handleCardAction}
+                onBuy={() => openCheckout(CREDIT_PACK_PRICE_IDS[pack])}
               />
             ))}
           </ul>
@@ -403,22 +404,17 @@ export function UpgradeView() {
       {/* White Label gate off for testing the custom domain flow; restore before launch.
       <WhiteLabelUpgradeDialog open={isWhiteLabelUpgradeOpen} onOpenChange={setIsWhiteLabelUpgradeOpen} /> */}
 
+      {/* Only for accounts still on a legacy recurring plan: stop it, then buy the one-time plan. */}
       <ConfirmDialog
-        open={pendingAction !== null && pendingAction !== "current"}
+        open={pendingPlan !== null}
         onOpenChange={(open) => {
-          if (!open) closeModal();
+          if (!open && !isProcessing) setPendingPlan(null);
         }}
-        tone={isCancelFlow ? "danger" : "primary"}
-        title={dialogTitle}
-        description={dialogBody}
+        tone="primary"
+        title={t("confirm.upgradeTitle", { plan: pendingName })}
+        description={t.rich("confirm.upgradeBody", { plan: activePlanLabel, next: pendingName, strong })}
         cancelLabel={t("confirm.keep")}
-        confirmLabel={
-          isCancelFlow
-            ? t("confirm.cancel")
-            : isDowngradeFlow
-              ? t("confirm.cancelDowngrade")
-              : t("confirm.cancelUpgrade")
-        }
+        confirmLabel={t("confirm.cancelUpgrade")}
         isPending={isProcessing}
         onConfirm={confirmPlanChange}
       />
@@ -429,57 +425,41 @@ export function UpgradeView() {
 function PricingCard({
   plan,
   name,
-  period,
+  description,
+  price,
+  features,
   action,
   paddleReady,
   paddleConfigured,
-  expireNotice,
   onAction,
 }: {
   plan: PlanCard;
   name: string;
-  period: BillingPeriod;
+  description: string;
+  /** Formatted price, or null when none is set yet. */
+  price: string | null;
+  features: FeatureLine[];
   action: PlanAction;
   paddleReady: boolean;
   paddleConfigured: boolean;
-  /** Replaces the button on the Free card when the active plan is set to expire. */
-  expireNotice: string | null;
-  onAction: (plan: PlanCard, action: PlanAction) => void;
+  onAction: (plan: PlanCard) => void;
 }) {
   const t = useTranslations("account.upgrade");
-  const format = useFormatter();
   const isCurrent = action === "current";
-  const isCancel = action === "cancel";
-  const isPaidChange = action === "upgrade" || action === "downgrade";
-
-  const tier = plan.isOneTime ? WHITE_LABEL_TIERS[plan.key as WhiteLabelTier] : null;
-  const prices = plan.isOneTime ? null : PLAN_PRICES[plan.key as PaidPlan];
-  const price = tier ? tier.price : period === "monthly" ? prices?.monthly : prices?.annually;
-  const original = prices?.original ?? null;
-  const hasPromo = price != null && original != null && original > price;
-
-  const isWhitelabelCheckout = Boolean(plan.paddlePriceId);
-  const disabled = isCurrent || (isPaidChange && !paddleReady);
+  const isIncluded = action === "included";
+  const disabled = isCurrent || isIncluded || !paddleReady;
 
   const label = isCurrent
     ? t("card.current")
-    : isCancel
-      ? t("card.cancel")
-      : isPaidChange && !paddleConfigured
+    : isIncluded
+      ? t("card.includedInPlan")
+      : !paddleConfigured
         ? t("card.checkoutOff")
-        : isPaidChange && !paddleReady && !isWhitelabelCheckout
+        : !paddleReady
           ? t("card.loading")
-          : action === "downgrade"
-            ? t("card.downgrade", { plan: name })
-            : plan.isOneTime
-              ? t("card.choose", { plan: name })
-              : t("card.upgrade", { plan: name });
-
-  const description = plan.isOneTime
-    ? tier?.seats
-      ? t("whiteLabelPlans.seats", { count: tier.seats })
-      : t("whiteLabelPlans.unlimitedSeats")
-    : t(`planCopy.${plan.key as PaidPlan}`);
+          : plan.isAddon
+            ? t("card.choose", { plan: name })
+            : t("card.upgrade", { plan: name });
 
   return (
     <li className="flex">
@@ -491,7 +471,7 @@ function PricingCard({
               {t("card.popular")}
             </Badge>
           )}
-          {isCurrent && !plan.isOneTime && (
+          {isCurrent && (
             <Badge variant="success" shape="pill">
               {t("card.active")}
             </Badge>
@@ -501,33 +481,22 @@ function PricingCard({
 
         <div className="flex flex-col gap-1">
           <div className="flex items-end gap-2">
-            {hasPromo && (
-              <span className="mb-1 num text-body-lg text-fg-3 line-through">
-                {format.number(original as number, "currency")}
-              </span>
-            )}
             {price != null ? (
               <>
-                <span className="text-metric-xl text-fg">{format.number(price, "currency")}</span>
-                <span className="mb-1.5 text-small text-fg-3">
-                  {plan.isOneTime ? t("card.oneTime") : t("card.perMonth")}
-                </span>
+                <span className="text-metric-xl text-fg">{price}</span>
+                <span className="mb-1.5 text-small text-fg-3">{t("card.oneTime")}</span>
               </>
             ) : (
               <span className="text-h2 text-fg-2">{t("card.pricePending")}</span>
             )}
           </div>
           <p className="min-h-4 text-caption text-blue">
-            {plan.isOneTime
-              ? t("card.oneTimeLicence")
-              : period === "annually" && price != null
-                ? t("card.billedAnnually")
-                : null}
+            {plan.isAddon ? t("card.oneTimeLicence") : t("card.lifetimeAccess")}
           </p>
         </div>
 
         <ul className="flex flex-1 flex-col gap-2.5">
-          {plan.features.map((item) => (
+          {features.map((item) => (
             <li
               key={item.key}
               className={cn("flex items-start gap-2 text-small", item.included ? "text-fg" : "text-fg-3")}
@@ -537,26 +506,74 @@ function PricingCard({
               ) : (
                 <XIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-fg-3" />
               )}
-              <span className={cn(!item.included && "line-through")}>
-                {t(`features.${item.key}`, { seats: tier?.seats ?? 0 })}
-              </span>
+              <span className={cn(!item.included && "line-through")}>{item.label}</span>
               <span className="sr-only">{item.included ? t("card.included") : t("card.notIncluded")}</span>
             </li>
           ))}
         </ul>
 
-        {isCancel && expireNotice ? (
-          <p className="rounded-md bg-bg px-3 py-2.5 text-center text-small text-fg-2">{expireNotice}</p>
-        ) : (
-          <Button
-            variant={isCancel ? "destructive" : isCurrent ? "secondary" : plan.variant}
-            className="w-full"
-            disabled={isWhitelabelCheckout ? !paddleReady : disabled}
-            onClick={() => onAction(plan, action)}
-          >
-            {label}
-          </Button>
-        )}
+        <Button
+          variant={isCurrent || isIncluded ? "secondary" : plan.variant}
+          className="w-full"
+          disabled={disabled}
+          onClick={() => onAction(plan)}
+        >
+          {label}
+        </Button>
+      </Card>
+    </li>
+  );
+}
+
+function CreditPackCard({
+  name,
+  credits,
+  price,
+  onSale,
+  paddleReady,
+  onBuy,
+}: {
+  name: string;
+  credits: number;
+  price: string | null;
+  /** False until credit packs launch (see CREDIT_PACKS_ON_SALE) or while the pack has no Paddle price ID. */
+  onSale: boolean;
+  paddleReady: boolean;
+  onBuy: () => void;
+}) {
+  const t = useTranslations("account.upgrade");
+  const format = useFormatter();
+
+  return (
+    <li className="flex">
+      <Card className="w-full gap-4 p-5">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-h3 text-fg">{name}</h3>
+          {!onSale && (
+            <Badge variant="neutral" shape="pill">
+              {t("creditPacks.comingSoon")}
+            </Badge>
+          )}
+        </div>
+        <div className="flex items-center gap-2 text-fg">
+          <CoinsIcon aria-hidden className="size-4 shrink-0 text-fg-3" />
+          <span className="num text-body-lg">
+            {t("creditPacks.credits", { count: credits, formatted: format.number(credits, "integer") })}
+          </span>
+        </div>
+        <div className="flex flex-1 items-end gap-2">
+          {price != null ? (
+            <>
+              <span className="text-metric text-fg">{price}</span>
+              <span className="mb-1 text-small text-fg-3">{t("card.oneTime")}</span>
+            </>
+          ) : (
+            <span className="text-body-lg text-fg-2">{t("card.pricePending")}</span>
+          )}
+        </div>
+        <Button variant="secondary" className="w-full" disabled={!onSale || !paddleReady} onClick={onBuy}>
+          {onSale ? t("creditPacks.buy") : t("creditPacks.comingSoon")}
+        </Button>
       </Card>
     </li>
   );
