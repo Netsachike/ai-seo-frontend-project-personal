@@ -11,4 +11,5 @@ export const accountKeys = {
   adminDashboard: () => [...accountKeys.all, "admin", "dashboard"] as const,
   campaigns: () => [...accountKeys.all, "admin", "campaigns"] as const,
   whiteLabelAccess: (userId: number | string) => [...accountKeys.all, "white-label-access", userId] as const,
+  paddlePrices: (priceIds: readonly string[]) => [...accountKeys.all, "paddle-prices", ...priceIds] as const,
 };

@@ -1960,8 +1960,8 @@
         "short": "Free"
       },
       "professional": {
-        "label": "Growth",
-        "short": "Growth"
+        "label": "Professional",
+        "short": "Pro"
       },
       "agency": {
         "label": "Agency",
@@ -2407,16 +2407,10 @@
       "description": "Track more brands, bring in your team, or resell Rankoya under your own name.",
       "tabs": {
         "app": "Plans",
-        "whitelabel": "White Label"
-      },
-      "period": {
-        "label": "Billing period",
-        "monthly": "Monthly",
-        "annually": "Annual"
+        "whitelabel": "White Label",
+        "credits": "Credit packs"
       },
       "checkoutOff": "Checkout isn't connected in this environment yet, so plans can be compared but not bought.",
-      "expireNotice": "Your {plan} plan ends{hasDate, select, yes { on {date}} other {}}. Pay now to restart your billing cycle.",
-      "cancelled": "Your plan won't renew. You keep access until the current period ends.",
       "planCopy": {
         "professional": "For one brand that wants to show up in AI answers.",
         "agency": "For teams running several brands and clients.",
@@ -2446,7 +2440,7 @@
         "workspaces": "Multiple workspaces",
         "agencyKit": "Agency resource kit",
         "resellerConsole": "Reseller console",
-        "everythingGrowth": "Everything in Growth",
+        "everythingProfessional": "Everything in Professional",
         "everythingAgency": "Everything in Agency",
         "multiBrand": "Several brands per workspace",
         "clientReports": "Client-ready reports",
@@ -2466,19 +2460,17 @@
         "popular": "Most popular",
         "active": "Your plan",
         "current": "Current plan",
-        "cancel": "Cancel plan",
         "checkoutOff": "Checkout not connected",
         "loading": "Loading checkout…",
         "upgrade": "Upgrade to {plan}",
-        "downgrade": "Switch to {plan}",
         "choose": "Choose {plan}",
-        "perMonth": "/month",
         "oneTime": "one-time",
         "oneTimeLicence": "One-time licence",
-        "billedAnnually": "Billed annually",
         "pricePending": "Price coming soon",
         "included": "(included)",
-        "notIncluded": "(not included)"
+        "notIncluded": "(not included)",
+        "includedInPlan": "Included in your plan",
+        "lifetimeAccess": "Pay once, keep access"
       },
       "kit": {
         "title": "Agency and White Label kit",
@@ -2494,16 +2486,44 @@
         "update": "Couldn't update your plan. Try again."
       },
       "confirm": {
-        "cancelTitle": "Cancel your {plan} plan?",
-        "downgradeTitle": "Switch to {plan}?",
         "upgradeTitle": "Upgrade to {plan}?",
-        "cancelBody": "Your {plan} plan stops renewing{hasDate, select, yes { after {date}} other { at the end of this billing cycle}}. You keep every {plan} feature until then, then the account moves to Free.",
-        "downgradeBody": "To switch, we first <strong>cancel your {plan} plan</strong>, then open checkout for {next}. This takes effect <strong>right away</strong>, not on {hasDate, select, yes {{date}} other {your renewal date}}, and {plan}-only features drop to the {next} level immediately.",
-        "upgradeBody": "To upgrade, we first <strong>cancel your {plan} plan</strong>, then open checkout for {next}. Higher limits unlock once payment goes through, and your billing cycle starts today.",
+        "upgradeBody": "You're on a monthly or yearly {plan} plan. To move to {next}, we first <strong>stop your {plan} renewals</strong>, then open checkout. {next} is a one-time payment.",
         "keep": "Keep my plan",
-        "cancel": "Cancel plan",
-        "cancelDowngrade": "Cancel and switch",
         "cancelUpgrade": "Cancel and upgrade"
+      },
+      "tierFeatures": {
+        "everythingIn": "Everything in {plan}",
+        "aiVisibility": "AI visibility in ChatGPT, Claude, Gemini, Perplexity and AI Overviews",
+        "rankTracking": "Google rank tracking",
+        "keywordResearch": "Keyword research",
+        "competitorAnalysis": "Competitor analysis",
+        "contentGeneration": "AI article writing",
+        "aiAssistant": "Ask Rankoya, your AI SEO assistant",
+        "agency": "Agency resource kit",
+        "contentPlanning": "Content planning calendar",
+        "customDomain": "Custom domain and White Label branding",
+        "reseller": "Reseller console"
+      },
+      "limits": {
+        "websites": "{count, plural, one {# website} other {# websites}}",
+        "websitesUnlimited": "Unlimited websites",
+        "publishingSites": "Publish to {count, plural, one {# website} other {# websites}}",
+        "publishingSitesUnlimited": "Publish to unlimited websites",
+        "integrations": "{count, plural, one {# integration} other {# integrations}} connected",
+        "integrationsUnlimited": "Unlimited integrations",
+        "teamMembers": "{count, plural, one {# team member} other {# team members}}",
+        "teamMembersUnlimited": "Unlimited team members"
+      },
+      "creditPacks": {
+        "intro": "Credits pay for AI and data actions, such as keyword research and article writing. Top up with a pack when you run low.",
+        "credit_pack_s": "Small",
+        "credit_pack_m": "Medium",
+        "credit_pack_l": "Large",
+        "credit_pack_xl": "Extra large",
+        "credit_pack_in_app": "Top-up",
+        "credits": "{formatted} credits",
+        "comingSoon": "Coming soon",
+        "buy": "Buy credits"
       }
     },
     "locked": {

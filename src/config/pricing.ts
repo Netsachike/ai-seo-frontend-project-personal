@@ -1,25 +1,40 @@
-import type { PlanName } from "@/lib/plan-core";
+import type { CreditPack, PaidPlan } from "@/lib/paddle-config";
 
 /**
- * Display prices for the upgrade page, in USD. Rankoya's pricing isn't set
- * yet, so every price is `null` and the cards say so. Fill these in with the
- * amounts configured in Paddle; checkout always charges the Paddle price.
+ * Default display prices in USD, all one-time. The upgrade page asks Paddle
+ * for the live price of each configured price ID (`usePaddlePrices`) and
+ * falls back to these when the ID is empty or Paddle returns nothing.
+ * Checkout always charges the Paddle price.
  *
- * `original` shows a struck-through launch-offer price when it's higher.
+ * Plan prices: docs/Rankoya_Subscription_Tiers_5934.pdf.
  */
-export type DisplayPrice = { monthly: number | null; annually: number | null; original?: number | null };
-
-export const PLAN_PRICES: Record<Exclude<PlanName, "free">, DisplayPrice> = {
-  professional: { monthly: null, annually: null },
-  agency: { monthly: null, annually: null },
-  reseller: { monthly: null, annually: null },
+export const PLAN_PRICES: Record<PaidPlan, number> = {
+  professional: 39,
+  agency: 139,
+  reseller: 239,
 };
 
 export type WhiteLabelTier = "whitelabel_starter" | "whitelabel_pro" | "whitelabel_unlimited";
 
-/** One-time White Label licences. Seat counts match the `reseller_seats` add-on. */
+/** One-time White Label licences. Seat counts match the `reseller_seats` add-on. Prices not set yet. */
 export const WHITE_LABEL_TIERS: Record<WhiteLabelTier, { price: number | null; seats: number | null }> = {
   whitelabel_starter: { price: null, seats: 100 },
   whitelabel_pro: { price: null, seats: 300 },
   whitelabel_unlimited: { price: null, seats: null },
+};
+
+/**
+ * Credit packs (docs/Rankoya_Funnel_Credit_Specification.pdf). Shown on the
+ * upgrade page but not on sale yet: the backend has no Paddle webhook that
+ * grants the credits. Flip `CREDIT_PACKS_ON_SALE` once it does.
+ */
+export const CREDIT_PACKS_ON_SALE = false;
+
+export const CREDIT_PACKS: Record<CreditPack, { price: number | null; credits: number }> = {
+  credit_pack_s: { price: 27, credits: 500 },
+  credit_pack_m: { price: 67, credits: 1500 },
+  credit_pack_l: { price: 127, credits: 3000 },
+  credit_pack_xl: { price: 197, credits: 5000 },
+  // Spec: 1,000 credits at $20–30, no affiliate commission. Price not fixed yet.
+  credit_pack_in_app: { price: null, credits: 1000 },
 };

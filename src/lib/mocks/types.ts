@@ -7,7 +7,7 @@
  */
 import type { Engine, ThemePreference } from "@/types/types";
 
-export type PlanTier = "free" | "growth" | "agency";
+export type PlanTier = "free" | "professional" | "agency";
 
 export type Me = {
   id: string;
@@ -24,7 +24,7 @@ export type Me = {
 
 export type Plan = {
   id: string;
-  /** Display name, e.g. Growth */
+  /** Display name, e.g. Professional */
   name: string;
   tier: PlanTier;
   /** Hides the Upgrade prompts when true */
