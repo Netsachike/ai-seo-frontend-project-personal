@@ -2007,7 +2007,7 @@
         "profile": "Profile",
         "workspaces": "Workspaces",
         "subscriptions": "Plan and billing",
-        "credits": "Credits",
+        "usage": "Usage",
         "team-members": "Team members"
       }
     },
@@ -2667,7 +2667,7 @@
       }
     },
     "credits": {
-      "title": "Credits",
+      "title": "Rankoya credits",
       "description": "Tools that look up live search data use credits. Here's what you have and what you've spent.",
       "refresh": "Refresh",
       "retry": "Try again",
@@ -2683,7 +2683,7 @@
       "lowTitle": "You have {pct}% of your credits left",
       "lowBody": "Top up soon so rank checks and keyword research keep running.",
       "emptyTitle": "You're out of credits",
-      "emptyBody": "Tools that need live search data are paused until you add credits.",
+      "emptyBody": "Tools that need live search data are paused. Connect your own DataForSEO account above to keep them running.",
       "rules": {
         "failed": "Failed or empty lookups don't use credits.",
         "expire": "Credits don't expire.",
@@ -2716,6 +2716,73 @@
       "unavailableBody": "Your credit balance appears here once you're signed in.",
       "errorTitle": "Couldn't load your credits",
       "errorBody": "Check your connection and try again."
+    },
+    "dataforseo": {
+      "connect": {
+        "title": "Connect your DataForSEO account",
+        "body": "Use your own DataForSEO account for live search data. You pay DataForSEO directly, and Rankoya credits aren't used.",
+        "exhaustedTitle": "You're out of Rankoya credits",
+        "exhaustedBody": "Connect your own DataForSEO account to keep running keyword research, rank checks and backlink lookups.",
+        "login": "API login",
+        "loginHelper": "The email shown on the API Access page of your DataForSEO dashboard.",
+        "password": "API password",
+        "passwordHelper": "Your DataForSEO API password, not the one you sign in with.",
+        "useForBilling": "Pay for live search data with this account from now on",
+        "submit": "Connect account",
+        "checking": "Saving your details…",
+        "required": "Enter your API login and API password.",
+        "saveFailed": "Couldn't save your DataForSEO details. Try again.",
+        "notAvailable": "Connecting a DataForSEO account isn't available yet. Try again soon.",
+        "connectedTitle": "DataForSEO details saved",
+        "connectedBody": "You can close this and carry on. If the login or password is wrong, lookups will fail until you update them in Settings → Usage.",
+        "failedTitle": "Your details weren't saved",
+        "failedBody": "Rankoya couldn't confirm your DataForSEO details were saved. Try again.",
+        "tryAgain": "Try again",
+        "openUsage": "Open Usage settings",
+        "done": "Done",
+        "switchTitle": "Switch to your DataForSEO account?",
+        "switchBody": "You're out of Rankoya credits, but your DataForSEO account is connected. Use it to pay for live search data and keep going.",
+        "switchCta": "Use my DataForSEO account",
+        "switched": "Live search data now uses your DataForSEO account.",
+        "switchFailed": "Couldn't switch to your DataForSEO account. Try again in Settings → Usage.",
+        "notNow": "Not now"
+      },
+      "billing": {
+        "title": "How you pay for live search data",
+        "description": "Keyword research and rank checks use live data from DataForSEO. Choose who pays for it.",
+        "rankoya_credits": {
+          "label": "Rankoya credits",
+          "body": "Use the credits in your Rankoya wallet."
+        },
+        "own_account": {
+          "label": "My DataForSEO account",
+          "body": "Bill lookups to your own DataForSEO account. Rankoya credits aren't used.",
+          "needsConnection": "Connect your account to use this."
+        },
+        "saved": "Billing updated.",
+        "saveFailed": "Couldn't update billing. Try again.",
+        "notAvailable": "Switching billing isn't available yet. Try again soon."
+      },
+      "card": {
+        "title": "DataForSEO account",
+        "description": "Your own DataForSEO login for this workspace.",
+        "provider": "DataForSEO",
+        "connected": "Saved",
+        "notConnected": "Not connected",
+        "inUse": "In use",
+        "connectedBody": "Your API login and password are saved for this workspace.",
+        "notConnectedBody": "Connect your account to keep using live search data when your Rankoya credits run out.",
+        "unavailable": "Connecting a DataForSEO account isn't available yet.",
+        "connect": "Connect",
+        "update": "Update details",
+        "disconnect": "Disconnect",
+        "disconnected": "DataForSEO account disconnected. Live search data uses Rankoya credits again.",
+        "disconnectFailed": "Couldn't disconnect your DataForSEO account.",
+        "notAvailable": "Disconnecting isn't available yet. Try again soon.",
+        "confirmTitle": "Disconnect DataForSEO?",
+        "confirmBody": "Rankoya will stop using your DataForSEO account, and live search data will use Rankoya credits again.",
+        "confirmKeep": "Keep connected"
+      }
     }
   },
   "admin": {
@@ -2769,7 +2836,7 @@
         "viewLicense": "View license key",
         "accessAs": "Sign in as this user",
         "delete": "Delete account",
-        "setCredits": "Set credit balance"
+        "deductCredits": "Deduct credits"
       },
       "pagination": {
         "label": "User pages",
@@ -2837,23 +2904,27 @@
         "savePassword": "Update password"
       },
       "credits": {
-        "reason": "Reason (optional)",
-        "reasonHelper": "Shown in the wallet history.",
+        "reason": "Reason",
+        "reasonHelper": "Shown in the user's credit history.",
+        "reasonRequired": "Add a reason of at least 3 characters.",
+        "current": "Current balance",
+        "currentUnknown": "Not available",
         "add": {
           "title": "Add credits",
           "label": "Credits to add",
-          "helper": "A whole number from 1 to 1,000,000,000. Give credits to the workspace owner: their wallet pays for the workspace.",
-          "reasonPlaceholder": "e.g. Launch bonus",
+          "helper": "A whole number from 1 to 1,000,000. Give credits to the workspace owner: their wallet pays for the workspace.",
+          "reasonPlaceholder": "e.g. Customer support compensation",
           "submit": "Add credits",
-          "invalid": "Enter a whole number from 1 to 1,000,000,000."
+          "invalid": "Enter a whole number from 1 to 1,000,000."
         },
-        "set": {
-          "title": "Set credit balance",
-          "label": "New available balance",
-          "helper": "Replaces the current balance. A whole number from 0 to 1,000,000,000. Credits held for running tasks aren't changed.",
-          "reasonPlaceholder": "e.g. Correcting a wrong grant",
-          "submit": "Set balance",
-          "invalid": "Enter a whole number from 0 to 1,000,000,000."
+        "deduct": {
+          "title": "Deduct credits",
+          "label": "Credits to deduct",
+          "helper": "A whole number from 1 up to the credits available now. Credits held for running tasks can't be deducted.",
+          "reasonPlaceholder": "e.g. Correcting a wrong promotional grant",
+          "submit": "Deduct credits",
+          "invalid": "Enter a whole number, 1 or more, up to the available credits.",
+          "tooMany": "The user only has {available} credits."
         }
       },
       "license": {
@@ -2906,9 +2977,9 @@
         "creditsAddFailed": "Couldn't add credits.",
         "accessAsSoon": "Signing in as {name} is coming soon.",
         "creditsAddedPlain": "Credits added.",
-        "creditsSet": "Credit balance set to {balance}.",
-        "creditsSetPlain": "Credit balance updated.",
-        "creditsSetFailed": "Couldn't update the credit balance."
+        "creditsDeducted": "Deducted {deducted} credits. New balance: {balance}.",
+        "creditsDeductedPlain": "Credits deducted.",
+        "creditsDeductFailed": "Couldn't deduct credits."
       },
       "creditsUnknown": "—",
       "creditsHeld": "{count} held"

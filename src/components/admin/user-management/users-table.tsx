@@ -9,7 +9,7 @@ import {
   MoreHorizontalIcon,
   PencilIcon,
   PowerIcon,
-  SlidersHorizontalIcon,
+  MinusCircleIcon,
   Trash2Icon,
   UserCogIcon,
   UsersIcon,
@@ -17,6 +17,7 @@ import {
 import { useFormatter, useTranslations } from "next-intl";
 
 import { toast } from "@/lib/toast";
+import { getErrorMessage } from "@/lib/errors";
 import adminService from "@/services/admin";
 import creditService from "@/services/credits";
 import type { AdminUserCredits, User } from "@/types/types";
@@ -44,7 +45,7 @@ import { getSubscriptions, getUserDisplayName, type SubscriptionDisplay } from "
 /**
  * Paged user list. Every row action lives in the ⋯ menu, which stays pinned
  * at the row's end so it's reachable without scrolling the table sideways.
- * Credits are each user's API wallet (GET /admin/users-with-credits).
+ * Credits are each user's Rankoya credit wallet (GET /admin/users-with-rankoya-credits).
  * Pagination is off while searching.
  */
 export function UsersTable({
@@ -79,7 +80,7 @@ export function UsersTable({
   const [isMutating, setIsMutating] = React.useState(false);
   const [editUser, setEditUser] = React.useState<User | null>(null);
   const [addCreditUser, setAddCreditUser] = React.useState<User | null>(null);
-  const [setCreditUser, setSetCreditUser] = React.useState<User | null>(null);
+  const [deductCreditUser, setDeductCreditUser] = React.useState<User | null>(null);
   const [deleteUser, setDeleteUser] = React.useState<User | null>(null);
   const [subscriptionsUser, setSubscriptionsUser] = React.useState<User | null>(null);
   const [licenseUser, setLicenseUser] = React.useState<User | null>(null);
@@ -105,7 +106,7 @@ export function UsersTable({
       await onUsersChanged();
       return true;
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : fallbackError);
+      toast.error(getErrorMessage(error, fallbackError));
       return false;
     } finally {
       setIsMutating(false);
@@ -126,37 +127,29 @@ export function UsersTable({
     if (ok) setDeleteUser(null);
   }
 
-  /** One grant through POST /admin/users/add-api-credits; the toast confirms the new balance. */
-  async function handleAddCredits(credits: number, description: string | null) {
-    if (!addCreditUser) return;
+  /** Adds or deducts Rankoya credits; the toast confirms the new balance when the backend returns it. */
+  async function handleAdjustCredits(mode: "add" | "deduct", credits: number, reason: string) {
+    const target = mode === "add" ? addCreditUser : deductCreditUser;
+    if (!target) return;
+    const amount = format.number(credits, "integer");
     const ok = await run(
       async () => {
-        const result = await creditService.addApiCredits({ user_id: addCreditUser.id, credits, description });
+        const result =
+          mode === "add"
+            ? await creditService.addCredits(target.id, { credits, reason })
+            : await creditService.deductCredits(target.id, { credits, reason });
+        const balance = format.number(result.balance.available, "integer");
         return {
-          message: t("toasts.creditsAdded", {
-            added: format.number(result.credits_added, "integer"),
-            balance: format.number(result.available_credits, "integer"),
-          }),
+          message:
+            mode === "add"
+              ? t("toasts.creditsAdded", { added: amount, balance })
+              : t("toasts.creditsDeducted", { deducted: amount, balance }),
         };
       },
-      t("toasts.creditsAddedPlain"),
-      t("toasts.creditsAddFailed"),
+      mode === "add" ? t("toasts.creditsAddedPlain") : t("toasts.creditsDeductedPlain"),
+      mode === "add" ? t("toasts.creditsAddFailed") : t("toasts.creditsDeductFailed"),
     );
-    if (ok) setAddCreditUser(null);
-  }
-
-  /** Sets the exact balance through PUT /users/{user}/credits; the toast confirms it. */
-  async function handleSetCredits(credits: number, description: string | null) {
-    if (!setCreditUser) return;
-    const ok = await run(
-      async () => {
-        const result = await creditService.setUserCredits(setCreditUser.id, { credits, description });
-        return { message: t("toasts.creditsSet", { balance: format.number(result.data.credits, "integer") }) };
-      },
-      t("toasts.creditsSetPlain"),
-      t("toasts.creditsSetFailed"),
-    );
-    if (ok) setSetCreditUser(null);
+    if (ok) (mode === "add" ? setAddCreditUser : setDeductCreditUser)(null);
   }
 
   const billingLabel = (value: string | null) =>
@@ -228,7 +221,7 @@ export function UsersTable({
                       <Badge variant="neutral">{user.role}</Badge>
                     </TableCell>
                     <TableCell className="text-end num text-fg">
-                      <CreditsCell wallet={credits?.get(user.id)} loading={creditsLoading} />
+                      <CreditsCell wallet={credits?.get(user.id)} loading={creditsLoading} loaded={Boolean(credits)} />
                     </TableCell>
                     <TableCell>
                       <Button size="sm" variant="ghost" onClick={() => setSubscriptionsUser(user)}>
@@ -270,9 +263,9 @@ export function UsersTable({
                             <CoinsIcon />
                             {t("actions.addCredits")}
                           </DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => setSetCreditUser(user)}>
-                            <SlidersHorizontalIcon />
-                            {t("actions.setCredits")}
+                          <DropdownMenuItem onSelect={() => setDeductCreditUser(user)}>
+                            <MinusCircleIcon />
+                            {t("actions.deductCredits")}
                           </DropdownMenuItem>
                           <DropdownMenuItem onSelect={() => setSubscriptionsUser(user)}>
                             <ListChecksIcon />
@@ -342,21 +335,20 @@ export function UsersTable({
         onUpdated={onUsersChanged}
       />
       <CreditsDialog
-        mode="set"
-        isOpen={Boolean(setCreditUser)}
-        user={setCreditUser}
-        currentBalance={setCreditUser ? credits?.get(setCreditUser.id)?.available_credits : undefined}
-        isSubmitting={isMutating}
-        onClose={() => setSetCreditUser(null)}
-        onSubmit={handleSetCredits}
-      />
-      <CreditsDialog
         mode="add"
         isOpen={Boolean(addCreditUser)}
         user={addCreditUser}
         isSubmitting={isMutating}
         onClose={() => setAddCreditUser(null)}
-        onSubmit={handleAddCredits}
+        onSubmit={(credits, reason) => handleAdjustCredits("add", credits, reason)}
+      />
+      <CreditsDialog
+        mode="deduct"
+        isOpen={Boolean(deductCreditUser)}
+        user={deductCreditUser}
+        isSubmitting={isMutating}
+        onClose={() => setDeductCreditUser(null)}
+        onSubmit={(credits, reason) => handleAdjustCredits("deduct", credits, reason)}
       />
       <LicenseDialog isOpen={Boolean(licenseUser)} user={licenseUser} onClose={() => setLicenseUser(null)} />
 
@@ -407,11 +399,22 @@ export function UsersTable({
 }
 
 /** Available credits, with any still held for running tasks underneath. */
-function CreditsCell({ wallet, loading }: { wallet: AdminUserCredits | undefined; loading: boolean }) {
+function CreditsCell({
+  wallet,
+  loading,
+  loaded,
+}: {
+  wallet: AdminUserCredits | undefined;
+  loading: boolean;
+  /** The wallet list arrived, so a missing wallet means 0 credits. */
+  loaded: boolean;
+}) {
   const t = useTranslations("admin.users");
   const format = useFormatter();
   if (loading && !wallet) return <Skeleton className="ms-auto h-4 w-12" />;
-  if (!wallet) return <span className="text-fg-3">{t("creditsUnknown")}</span>;
+  // The wallet list only has users that own a wallet; the rest have 0.
+  if (!wallet && !loaded) return <span className="text-fg-3">{t("creditsUnknown")}</span>;
+  if (!wallet) return <span>{format.number(0, "integer")}</span>;
   return (
     <span className="flex flex-col items-end">
       <span>{format.number(wallet.available_credits, "integer")}</span>

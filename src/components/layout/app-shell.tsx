@@ -15,6 +15,7 @@ import { WorkspaceSwitcher } from "./context-switcher";
 import { FeedbackDialog, HelpSheet } from "./help-sheet";
 import { NoSiteDialog } from "./no-site-dialog";
 import { BusyOverlay } from "@/components/brand/busy-overlay";
+import { DataForSeoConnectDialog } from "@/components/credits/dataforseo-connect-dialog";
 import { brandHref } from "./nav";
 import { ShellProvider, type ShellValue } from "./shell-context";
 import { Topbar } from "./topbar";
@@ -117,6 +118,7 @@ export function AppShell({
       <FeedbackDialog open={feedback} onOpenChange={setFeedback} />
       <NoSiteDialog open={siteGate} onOpenChange={setSiteGate} />
       <BusyOverlay />
+      <DataForSeoConnectDialog />
     </ShellProvider>
   );
 }
