@@ -4,17 +4,16 @@ import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
-  BookOpenCheckIcon,
-  ClipboardListIcon,
+  BookOpenIcon,
+  BriefcaseBusinessIcon,
   DownloadIcon,
   ExternalLinkIcon,
-  FileBarChart2Icon,
   FileSignatureIcon,
   GlobeIcon,
   LayoutTemplateIcon,
-  MailIcon,
+  MegaphoneIcon,
   PhoneCallIcon,
-  PresentationIcon,
+  ReceiptTextIcon,
   type LucideIcon,
 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
@@ -32,18 +31,16 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
-type Category = "reports" | "sales" | "delivery" | "legal";
+type Category = "website" | "design" | "business" | "marketing" | "sales" | "legal";
 type ResourceId =
   | "websiteTemplate"
-  | "reportTemplate"
-  | "auditDeck"
+  | "businessCard"
+  | "brochure"
+  | "invoice"
   | "proposal"
-  | "pricingSheet"
-  | "outreach"
-  | "discoveryScript"
-  | "onboarding"
-  | "contentBrief"
-  | "contract";
+  | "facebookAds"
+  | "contract"
+  | "telemarketingScript";
 
 type AgencyResource = {
   id: ResourceId;
@@ -75,85 +72,72 @@ const agencyResources: AgencyResource[] = [
   {
     // Built from agency/rankoya_agency_page with `npm run agency:zip`.
     id: "websiteTemplate",
-    category: "sales",
+    category: "website",
     version: "v1.0",
     icon: GlobeIcon,
     downloadUrl: "/agency/rankoya-agency-template.zip",
+    previewUrl: "https://rankoya-agency-page.vercel.app/",
     isNew: true,
   },
   {
-    id: "reportTemplate",
-    category: "reports",
+    id: "businessCard",
+    category: "design",
     version: "v1.0",
-    icon: FileBarChart2Icon,
-    downloadUrl: DRIVE_LINK_PLACEHOLDER, // TODO: Drive link for the client report template
-    isNew: true,
+    icon: BriefcaseBusinessIcon,
+    downloadUrl: DRIVE_LINK_PLACEHOLDER, // TODO: Google Docs/Drive link for the business card kit
   },
   {
-    id: "auditDeck",
-    category: "reports",
+    id: "brochure",
+    category: "design",
     version: "v1.0",
-    icon: PresentationIcon,
-    downloadUrl: DRIVE_LINK_PLACEHOLDER, // TODO: Drive link for the audit deck
-    isNew: true,
+    icon: BookOpenIcon,
+    downloadUrl: DRIVE_LINK_PLACEHOLDER, // TODO: Google Docs/Drive link for the brochure layout
+  },
+  {
+    id: "invoice",
+    category: "business",
+    version: "v1.0",
+    icon: ReceiptTextIcon,
+    downloadUrl: DRIVE_LINK_PLACEHOLDER, // TODO: Google Docs/Drive link for the invoice template
   },
   {
     id: "proposal",
-    category: "sales",
+    category: "business",
     version: "v1.0",
     icon: LayoutTemplateIcon,
-    downloadUrl: DRIVE_LINK_PLACEHOLDER, // TODO: Drive link for the proposal template
+    downloadUrl: DRIVE_LINK_PLACEHOLDER, // TODO: Google Docs link for the proposal template
   },
   {
-    id: "pricingSheet",
-    category: "sales",
+    id: "facebookAds",
+    category: "marketing",
     version: "v1.0",
-    icon: ClipboardListIcon,
-    downloadUrl: DRIVE_LINK_PLACEHOLDER, // TODO: Drive link for the pricing sheet
-  },
-  {
-    id: "outreach",
-    category: "sales",
-    version: "v1.0",
-    icon: MailIcon,
-    downloadUrl: DRIVE_LINK_PLACEHOLDER, // TODO: Drive link for the outreach emails
-  },
-  {
-    id: "discoveryScript",
-    category: "sales",
-    version: "v1.0",
-    icon: PhoneCallIcon,
-    downloadUrl: DRIVE_LINK_PLACEHOLDER, // TODO: Drive link for the discovery call script
-  },
-  {
-    id: "onboarding",
-    category: "delivery",
-    version: "v1.0",
-    icon: BookOpenCheckIcon,
-    downloadUrl: DRIVE_LINK_PLACEHOLDER, // TODO: Drive link for the onboarding checklist
-  },
-  {
-    id: "contentBrief",
-    category: "delivery",
-    version: "v1.0",
-    icon: FileBarChart2Icon,
-    downloadUrl: DRIVE_LINK_PLACEHOLDER, // TODO: Drive link for the content brief
+    icon: MegaphoneIcon,
+    downloadUrl: DRIVE_LINK_PLACEHOLDER, // TODO: Google Docs link for the Facebook ads playbook
   },
   {
     id: "contract",
     category: "legal",
     version: "v1.0",
     icon: FileSignatureIcon,
-    downloadUrl: DRIVE_LINK_PLACEHOLDER, // TODO: Drive link for the contract
+    downloadUrl: DRIVE_LINK_PLACEHOLDER, // TODO: Google Docs link for the contract template
+  },
+  {
+    id: "telemarketingScript",
+    category: "sales",
+    version: "v1.0",
+    icon: PhoneCallIcon,
+    downloadUrl: DRIVE_LINK_PLACEHOLDER, // TODO: Google Docs link for the telemarketing script
   },
 ];
 
-const CATEGORIES: Category[] = ["reports", "sales", "delivery", "legal"];
+const CATEGORIES: Category[] = ["website", "design", "business", "marketing", "sales", "legal"];
 
 const categoryTone: Record<Category, string> = {
-  reports: "bg-blue-bg text-blue-ink",
-  sales: "bg-signal text-signal-ink",
-  delivery: "bg-success-bg text-success",
+  website: "bg-signal text-signal-ink",
+  design: "bg-blue-bg text-blue-ink",
+  business: "bg-success-bg text-success",
+  marketing: "bg-signal text-signal-ink",
+  sales: "bg-blue-bg text-blue-ink",
   legal: "bg-warning-bg text-warning",
 };
 
@@ -242,7 +226,7 @@ function AgencyKit() {
                         {t("new")}
                       </Badge>
                     )}
-                    <Badge variant="outline" shape="pill" className="num bg-surface">
+                    <Badge variant="outline" shape="pill" className="bg-surface num">
                       {resource.version}
                     </Badge>
                   </div>
