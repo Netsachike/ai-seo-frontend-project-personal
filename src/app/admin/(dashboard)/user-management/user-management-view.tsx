@@ -7,6 +7,7 @@ import { useFormatter, useTranslations } from "next-intl";
 
 import { toast } from "@/lib/toast";
 import adminService from "@/services/admin";
+import creditsService from "@/services/credits";
 import { accountKeys } from "@/features/account/query-keys";
 import { StatCard } from "@/components/account/stat-card";
 import { AddUserDialog } from "@/components/admin/user-management/add-user-dialog";
@@ -71,16 +72,14 @@ export function UserManagementView() {
     },
   });
 
-  // Credit wallets come from their own endpoint, so a failure there never hides the users.
-  // Same order and page size as GET /admin, so page N matches; rows are matched by id anyway.
+  // Rankoya credit wallets come from their own endpoint, so a failure there never hides the users.
+  // The wallet list has its own order, so it's read in full (or filtered by the search) and matched by id.
   const credits = useQuery({
-    queryKey: accountKeys.adminUserCredits(isSearching ? "all" : currentPage),
+    queryKey: accountKeys.adminUserCredits(isSearching ? search : "all"),
     placeholderData: keepPreviousData,
     retry: 1,
     queryFn: async () => {
-      const rows = isSearching
-        ? await adminService.allUsersWithCredits()
-        : (await adminService.usersWithCredits(currentPage)).rows;
+      const rows = await creditsService.usersWithCredits(isSearching ? search : undefined);
       return new Map(rows.map((row) => [row.id, row]));
     },
   });

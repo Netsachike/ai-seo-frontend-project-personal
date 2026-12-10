@@ -24,6 +24,8 @@ export interface Workspace {
   slug: string;
   is_default: boolean;
   logo: string | null;
+  /** Who pays for DataForSEO calls in this workspace. Defaults to `rankoya_credits`. */
+  dataforseo_billing_mode?: DataForSeoBillingMode | null;
   created_at: string;
   updated_at: string;
 }
@@ -310,52 +312,59 @@ export interface updateUserPasswordPayload {
   password_confirmation: string;
 }
 
-/** `POST /admin/users/add-api-credits`. Give credits to the workspace owner: their wallet pays for paid calls. */
-export interface AddApiCreditsPayload {
-  user_id: number;
-  /** 1 to 1,000,000,000. */
+/**
+ * Admin Rankoya credits (RankoyaCreditController). Roles admin,
+ * admin_team_member and super_admin only (403 otherwise).
+ */
+export interface RankoyaCreditsAdjustPayload {
+  /** Whole number, 1 to 1,000,000. */
   credits: number;
-  /** Shown in the wallet history. Defaults to "Manual API credit grant by administrator". */
-  description?: string | null;
+  /** 3 to 500 characters; stored on the wallet transaction. */
+  reason: string;
 }
 
-/** `PUT /users/{user}/credits` (admin only): sets the exact available balance. Held credits are untouched. */
-export interface SetUserCreditsPayload {
-  /** 0 to 1,000,000,000. */
-  credits: number;
-  description?: string | null;
-}
-
-export interface SetUserCreditsResponse {
-  success: boolean;
-  message: string;
-  data: { user_id: number; credits: number; reserved_credits: number };
-}
-
-/** One row of `GET /admin/users-with-credits`. No wallet yet means 0 and 0. */
+/** One user's Rankoya credit wallet, as the admin pages use it. */
 export interface AdminUserCredits {
   id: number;
   name: string;
   email: string;
+  /** `balance - reserved`: what the user can spend now. */
   available_credits: number;
   reserved_credits: number;
 }
 
-/** `GET /admin/users-with-credits`: 20 per page, newest first (same order as `GET /admin`). No search. */
-export interface AdminUsersWithCreditsResponse {
-  success: boolean;
-  users: LaravelPaginator<AdminUserCredits>;
+/** One row of `GET /admin/users-with-rankoya-credits`. Only users that have a wallet are listed. */
+export interface AdminRankoyaWalletRow {
+  user_id: number;
+  name: string | null;
+  email: string | null;
+  balance_credits: number;
+  reserved_credits: number;
+  available_credits: number;
 }
 
-/** Success envelope with the fields at the top level (no `data` key). */
-export interface AddApiCreditsResponse {
+/** `GET /admin/users-with-rankoya-credits?search=&per_page=&page=`: newest wallet change first, 20 per page by default (max 100). */
+export interface AdminUsersWithRankoyaCreditsResponse {
+  success: boolean;
+  wallets: LaravelPaginator<AdminRankoyaWalletRow>;
+}
+
+/** `GET /admin/users/{user}/rankoya-credits`. `transactions` is a paginator, or `[]` with no wallet. */
+export interface AdminRankoyaCreditsResponse {
+  success: boolean;
+  user: { id: number; name: string; email: string };
+  rankoya_credits: { balance: number; reserved: number; available: number };
+  transactions: unknown;
+}
+
+/** `POST /admin/users/{user}/rankoya-credits/add|deduct`. */
+export interface AdminRankoyaCreditsAdjustResponse {
   success: boolean;
   message: string;
-  user_id: number;
-  credits_added: number;
-  /** The new `balance_credits`. */
-  available_credits: number;
-  reserved_credits: number;
+  user: { id: number; name: string; email: string };
+  adjustment: { action: "add" | "deduct"; credits: number; reason: string };
+  balance: { previous: number; current: number; reserved: number; available: number };
+  admin: { id: number; email: string };
 }
 
 export interface createEmailCampaignPayload {
@@ -1725,7 +1734,17 @@ export interface UpdateArticlePayload {
 // ── Publishing ───────────────────────────────────────────────────────────
 
 export type PublishingPlatform =
-  "wordpress" | "wordpress_com" | "wix" | "shopify" | "webflow" | "ghost" | "duda" | "nextjs" | "lovable" | "make" | "custom";
+  | "wordpress"
+  | "wordpress_com"
+  | "wix"
+  | "shopify"
+  | "webflow"
+  | "ghost"
+  | "duda"
+  | "nextjs"
+  | "lovable"
+  | "make"
+  | "custom";
 export type PublishingMethod = "api" | "webhook" | "manual";
 export type PublishingConnectionStatus = "pending" | "active" | "error";
 
@@ -2544,4 +2563,33 @@ export interface CreditBalance {
   /** Last 10 records, newest first. */
   recent_usage: ApiUsageLog[];
   top_up_url: string;
+}
+
+/**
+ * How DataForSEO calls are paid for (`POST /dataforseo/billing-mode`):
+ * Rankoya credits from the wallet, or the user's own DataForSEO account.
+ */
+export type DataForSeoBillingMode = "rankoya_credits" | "own_account";
+
+/** `POST /dataforseo/credentials`: the active workspace's own DataForSEO login. Workspace owner only (403 otherwise). */
+export interface DataForSeoCredentialsPayload {
+  login: string;
+  password: string;
+}
+
+/**
+ * `GET /dataforseo/credentials/status`. `connected` means a login and
+ * password are saved for the active workspace; the backend doesn't test them
+ * against DataForSEO. The billing mode is on the workspace (`GET /workspace`).
+ */
+export interface DataForSeoStatusResponse {
+  status: string;
+  connected: boolean;
+}
+
+/** `POST /dataforseo/billing-mode`. 422 when choosing `own_account` with no credentials saved. */
+export interface DataForSeoBillingModeResponse {
+  status: string;
+  message: string;
+  billing_mode: DataForSeoBillingMode;
 }

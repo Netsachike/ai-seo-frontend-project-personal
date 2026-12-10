@@ -49,9 +49,24 @@ export const CREDITS_CHANGED_EVENT = "rankoya:credits-changed";
 /** Endpoints the backend bills in credits (openapi.yaml → "API credits"). */
 const BILLED_PATH = /\/sites\/\d+\/(keywords\/discover|serp\/research)$/;
 
+/**
+ * Fired when a billed call is refused for lack of credits (402
+ * `insufficient_api_credits`), so the app can offer to connect the user's own
+ * DataForSEO account.
+ */
+export const CREDITS_EXHAUSTED_EVENT = "rankoya:credits-exhausted";
+
 function notifyCreditsChanged(url: string | undefined, status: number | undefined) {
   if (typeof window === "undefined") return;
   if (status === 402 || BILLED_PATH.test(url ?? "")) window.dispatchEvent(new Event(CREDITS_CHANGED_EVENT));
+}
+
+function notifyCreditsExhausted(error: AxiosError) {
+  if (typeof window === "undefined" || error.response?.status !== 402) return;
+  const code = (error.response.data as { code?: unknown } | undefined)?.code;
+  if (code === undefined || code === "insufficient_api_credits") {
+    window.dispatchEvent(new Event(CREDITS_EXHAUSTED_EVENT));
+  }
 }
 
 api.interceptors.response.use(
@@ -60,7 +75,10 @@ api.interceptors.response.use(
     return response;
   },
   (error: unknown) => {
-    if (error instanceof AxiosError) notifyCreditsChanged(error.config?.url, error.response?.status);
+    if (error instanceof AxiosError) {
+      notifyCreditsChanged(error.config?.url, error.response?.status);
+      notifyCreditsExhausted(error);
+    }
     const isAuthCall = error instanceof AxiosError && /\/(login|register)$/.test(error.config?.url ?? "");
     if (error instanceof AxiosError && error.response?.status === 401 && !isAuthCall) {
       clearSession();

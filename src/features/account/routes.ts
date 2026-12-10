@@ -3,10 +3,12 @@
  * products, so links and redirects from the backend (emails, OAuth callbacks)
  * work the same way here.
  */
-export const SETTINGS_TABS = ["profile", "workspaces", "subscriptions", "credits", "team-members"] as const;
+export const SETTINGS_TABS = ["profile", "workspaces", "subscriptions", "usage", "team-members"] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 export function normalizeSettingsTab(tab: string | null | undefined): SettingsTab {
+  // "credits" was the Usage tab's old name; keep old links working.
+  if (tab === "credits") return "usage";
   return (SETTINGS_TABS as readonly string[]).includes(tab ?? "") ? (tab as SettingsTab) : "profile";
 }
 
@@ -30,5 +32,6 @@ export const legacySettingsTab: Record<string, SettingsTab> = {
   workspace: "workspaces",
   team: "team-members",
   billing: "subscriptions",
-  credits: "credits",
+  credits: "usage",
+  usage: "usage",
 };

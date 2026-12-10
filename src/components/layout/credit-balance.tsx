@@ -30,7 +30,7 @@ export function CreditBalance({ className }: { className?: string }) {
     <Tooltip>
       <TooltipTrigger asChild>
         <Link
-          href={accountHref.settings("credits")}
+          href={accountHref.settings("usage")}
           aria-label={t("label", { count: summary.available })}
           className={cn(
             "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-small font-semibold tabular-nums transition-colors",
