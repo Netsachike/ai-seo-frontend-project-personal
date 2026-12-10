@@ -80,29 +80,41 @@ export function useSite(siteId: number | undefined) {
 }
 
 /**
- * `GET /me` on load: confirms the token is still valid (a 401 signs the user
- * out) and keeps the cookie's name and email in step with the backend.
+ * `GET /me` on every load and whenever the tab regains focus: confirms the
+ * token is still valid (a 401 signs the user out) and keeps the cookie's name,
+ * email and plan in step with the backend. The plan only syncs when `/me`
+ * returns `subscriptions`, so a plan changed from the admin shows after a
+ * refresh instead of after the next sign-in. A changed plan refetches every
+ * query, since limits and gated pages depend on it.
  */
 function useProfileRefresh(session: ReturnType<typeof useSessionUser>) {
+  const queryClient = useQueryClient();
   const profile = useQuery({
     queryKey: [...meKeys.all, "profile"],
     enabled: Boolean(session),
-    staleTime: 5 * 60_000,
+    staleTime: 30_000,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: "always",
     queryFn: async () => (await authService.me()).data,
   });
   React.useEffect(() => {
     const user = profile.data;
     if (!user || !session) return;
-    if (user.name === session.fullName && user.email === session.email) return;
-    const [firstName, ...rest] = user.name.trim().split(/s+/);
+    const profileChanged = user.name !== session.fullName || user.email !== session.email;
+    const planChanged =
+      user.subscriptions !== undefined && JSON.stringify(user.subscriptions) !== JSON.stringify(session.subscriptions);
+    if (!profileChanged && !planChanged) return;
+    const [firstName, ...rest] = user.name.trim().split(/\s+/);
     writeSessionUserCookie({
       ...session,
       fullName: user.name,
       firstName: firstName ?? "",
       lastName: rest.join(" "),
       email: user.email,
+      subscriptions: user.subscriptions ?? session.subscriptions,
     });
-  }, [profile.data, session]);
+    if (planChanged) void queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] !== meKeys.all[0] });
+  }, [profile.data, session, queryClient]);
 }
 
 /** Usage meters have no backend endpoint yet, so they stay on mock data. */

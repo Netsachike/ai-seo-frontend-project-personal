@@ -934,6 +934,8 @@ export interface UserResource {
   email: string;
   email_verified_at: DateTime | null;
   created_at: DateTime;
+  /** Not sent yet: the backend needs to add it to UserResource so plan changes reach the app without a new sign-in. */
+  subscriptions?: AllUserSubscriptionsNew;
 }
 
 // ── Sites ────────────────────────────────────────────────────────────────

@@ -2592,7 +2592,7 @@
     },
     "agency": {
       "title": "Agency resources",
-      "description": "Templates, decks and scripts for selling and delivering SEO and AI visibility work to clients.",
+      "description": "Templates, designs and scripts for winning, billing and serving your SEO and AI visibility clients.",
       "lockedTitle": "Agency access required",
       "lockedBody": "The agency kit comes with the Agency and Enterprise plans.",
       "filterLabel": "Filter by category",
@@ -2612,9 +2612,11 @@
       },
       "categories": {
         "all": "All",
-        "reports": "Client reports",
+        "website": "Website",
+        "design": "Design",
+        "business": "Business",
+        "marketing": "Marketing",
         "sales": "Sales",
-        "delivery": "Delivery",
         "legal": "Legal"
       },
       "resources": {
@@ -2622,41 +2624,33 @@
           "title": "Agency website template",
           "description": "A ready-to-publish React and Tailwind site for selling SEO and AI visibility, with pricing, contact form and setup guide."
         },
-        "reportTemplate": {
-          "title": "Monthly client report",
-          "description": "A report layout for AI visibility, rankings and work done, ready to fill from Rankoya's exports."
+        "businessCard": {
+          "title": "Business card kit",
+          "description": "Business card designs that are easy to brand and ready for print or digital use."
         },
-        "auditDeck": {
-          "title": "AI visibility audit deck",
-          "description": "A pitch deck that shows a prospect where they appear in ChatGPT, Gemini and Google today."
+        "brochure": {
+          "title": "Brochure layout",
+          "description": "Brochure layouts for presenting your service tiers, results and agency positioning."
+        },
+        "invoice": {
+          "title": "Invoice template",
+          "description": "Invoice layouts that bill clearly, cut payment delays and keep your records consistent."
         },
         "proposal": {
           "title": "Proposal template",
-          "description": "Scope, timeline, deliverables and pricing for an SEO and AI visibility retainer."
+          "description": "A proposal structure with scope, timelines, deliverables and the value you bring."
         },
-        "pricingSheet": {
-          "title": "Service pricing sheet",
-          "description": "A one-page menu of packages you can adapt to your own rates."
-        },
-        "outreach": {
-          "title": "Cold outreach emails",
-          "description": "Short email sequences that open with the prospect's own AI visibility gap."
-        },
-        "discoveryScript": {
-          "title": "Discovery call script",
-          "description": "Questions that qualify a prospect and set up the audit."
-        },
-        "onboarding": {
-          "title": "Client onboarding checklist",
-          "description": "Access, goals, competitors and approvals to collect in week one."
-        },
-        "contentBrief": {
-          "title": "Content brief template",
-          "description": "The brief format Rankoya's articles follow, for writers and client sign-off."
+        "facebookAds": {
+          "title": "Facebook ads playbook",
+          "description": "Ad frameworks for launching campaigns faster and getting more consistent results."
         },
         "contract": {
-          "title": "Service agreement",
-          "description": "Contract language for responsibilities, payment terms and approvals. Review with your lawyer."
+          "title": "Contract template",
+          "description": "Contract language for responsibilities, payment terms and boundaries. Review with your lawyer."
+        },
+        "telemarketingScript": {
+          "title": "Telemarketing script",
+          "description": "A call script to qualify prospects, handle objections and book meetings."
         }
       },
       "custom": {

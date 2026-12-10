@@ -1,0 +1,86 @@
+RANKOYA TIER RESTRICTIONS - LIVE TEST SHEET
+Source: src/config/entitlements.ts (from Rankoya_Subscription_Tiers_5934.pdf)
+"Upgrade modal" = action is blocked and the user is pointed to /upgrade.
+Counted limits: the Nth item within the limit works; the next one opens the upgrade modal.
+
+TIER                 | RESTRICTION                              | EXPECTED OUTCOME
+---------------------|------------------------------------------|-------------------------------------------------
+FREE                 | WEBSITES (connected at once)             | 1 - adding a 2nd site opens upgrade modal
+FREE                 | WEBSITE PUBLISHING (sites to publish to) | 0 - publishing any article opens upgrade modal
+FREE                 | INTEGRATIONS (connected at once)         | 0 - connecting any integration opens upgrade modal
+FREE                 | TEAM MEMBERS                             | 1 (owner only) - inviting anyone opens upgrade modal
+FREE                 | AI VISIBILITY TRACKING                   | Blocked - upgrade modal / locked page
+FREE                 | GOOGLE RANK TRACKING                     | Blocked - upgrade modal / locked page
+FREE                 | KEYWORD RESEARCH                         | Blocked - upgrade modal / locked page
+FREE                 | COMPETITOR ANALYSIS                      | Blocked - upgrade modal / locked page
+FREE                 | AI CONTENT GENERATION                    | Blocked - upgrade modal
+FREE                 | AI SEO ASSISTANT (Ask Rankoya / agent)   | Blocked - upgrade modal / locked page
+FREE                 | CONTENT PLANNING (calendar)              | Blocked - upgrade modal / locked page
+FREE                 | CUSTOM DOMAIN / WHITE LABEL              | Blocked - upgrade modal
+FREE                 | AGENCY (/agency)                         | Blocked - redirect to /upgrade
+FREE                 | RESELLER (/resellers)                    | Blocked - redirect to /upgrade
+
+PROFESSIONAL         | WEBSITES (connected at once)             | 1 - adding a 2nd site opens upgrade modal
+PROFESSIONAL         | WEBSITE PUBLISHING (sites to publish to) | 1 - publishing to a 2nd site opens upgrade modal
+PROFESSIONAL         | INTEGRATIONS (connected at once)         | 1 - connecting a 2nd integration opens upgrade modal
+PROFESSIONAL         | TEAM MEMBERS                             | 1 (owner only) - inviting anyone opens upgrade modal
+PROFESSIONAL         | AI VISIBILITY TRACKING                   | Allowed
+PROFESSIONAL         | GOOGLE RANK TRACKING                     | Allowed
+PROFESSIONAL         | KEYWORD RESEARCH                         | Allowed
+PROFESSIONAL         | COMPETITOR ANALYSIS                      | Allowed
+PROFESSIONAL         | AI CONTENT GENERATION                    | Allowed
+PROFESSIONAL         | AI SEO ASSISTANT (Ask Rankoya / agent)   | Blocked - upgrade modal (unlocks on Agency)
+PROFESSIONAL         | CONTENT PLANNING (calendar)              | Blocked - upgrade modal (unlocks on Enterprise)
+PROFESSIONAL         | CUSTOM DOMAIN / WHITE LABEL              | Blocked - upgrade modal (Enterprise or White Label add-on)
+PROFESSIONAL         | AGENCY (/agency)                         | Blocked - redirect to /upgrade
+PROFESSIONAL         | RESELLER (/resellers)                    | Blocked - redirect to /upgrade
+
+AGENCY               | WEBSITES (connected at once)             | 2 - adding a 3rd site opens upgrade modal
+AGENCY               | WEBSITE PUBLISHING (sites to publish to) | 2 - publishing to a 3rd site opens upgrade modal
+AGENCY               | INTEGRATIONS (connected at once)         | 2 - connecting a 3rd integration opens upgrade modal
+AGENCY               | TEAM MEMBERS                             | 1 (owner only) - inviting anyone opens upgrade modal
+AGENCY               | AI VISIBILITY TRACKING                   | Allowed
+AGENCY               | GOOGLE RANK TRACKING                     | Allowed
+AGENCY               | KEYWORD RESEARCH                         | Allowed
+AGENCY               | COMPETITOR ANALYSIS                      | Allowed
+AGENCY               | AI CONTENT GENERATION                    | Allowed
+AGENCY               | AI SEO ASSISTANT (Ask Rankoya / agent)   | Allowed
+AGENCY               | CONTENT PLANNING (calendar)              | Blocked - upgrade modal (unlocks on Enterprise)
+AGENCY               | CUSTOM DOMAIN / WHITE LABEL              | Blocked - upgrade modal (Enterprise or White Label add-on)
+AGENCY               | AGENCY (/agency)                         | Allowed
+AGENCY               | RESELLER (/resellers)                    | Blocked - redirect to /upgrade
+
+ENTERPRISE           | WEBSITES (connected at once)             | Unlimited - never blocked
+ENTERPRISE           | WEBSITE PUBLISHING (sites to publish to) | Unlimited - never blocked
+ENTERPRISE           | INTEGRATIONS (connected at once)         | Unlimited - never blocked
+ENTERPRISE           | TEAM MEMBERS                             | Unlimited - never blocked
+ENTERPRISE           | AI VISIBILITY TRACKING                   | Allowed
+ENTERPRISE           | GOOGLE RANK TRACKING                     | Allowed
+ENTERPRISE           | KEYWORD RESEARCH                         | Allowed
+ENTERPRISE           | COMPETITOR ANALYSIS                      | Allowed
+ENTERPRISE           | AI CONTENT GENERATION                    | Allowed
+ENTERPRISE           | AI SEO ASSISTANT (Ask Rankoya / agent)   | Allowed
+ENTERPRISE           | CONTENT PLANNING (calendar)              | Allowed
+ENTERPRISE           | CUSTOM DOMAIN / WHITE LABEL              | Allowed (White Label included)
+ENTERPRISE           | AGENCY (/agency)                         | Allowed
+ENTERPRISE           | RESELLER (/resellers)                    | Allowed
+
+PRO + WL ADD-ON      | CUSTOM DOMAIN / WHITE LABEL              | Allowed (add-on unlocks it below Enterprise)
+AGENCY + WL ADD-ON   | CUSTOM DOMAIN / WHITE LABEL              | Allowed (add-on unlocks it below Enterprise)
+PRO + WL ADD-ON      | ALL OTHER RESTRICTIONS                   | Same as PROFESSIONAL rows
+
+ADMIN                | ALL RESTRICTIONS                         | Never blocked, never sees upgrade modal
+
+APPSUMO TIER 1       | ALL RESTRICTIONS                         | Same as PROFESSIONAL rows
+APPSUMO TIER 2       | ALL RESTRICTIONS                         | Same as AGENCY rows
+APPSUMO TIER 3       | ALL RESTRICTIONS                         | Same as ENTERPRISE rows
+APPSUMO (inactive)   | ALL RESTRICTIONS                         | Same as FREE rows
+
+ANY TIER             | DOWNGRADE WHILE OVER LIMIT               | Existing items stay readable; only adding new ones is blocked
+ANY TIER             | REMOVE ITEM AT LIMIT                     | Deleting a site / disconnecting an integration frees a slot
+ANY TIER             | ALLOWED FEATURE, 0 RANKOYA CREDITS       | Credits modal (connect DataForSEO), NOT the upgrade modal
+ANY TIER             | BLOCKED FEATURE, HAS CREDITS             | Upgrade modal, NOT the credits modal
+
+UPGRADE PAGE         | PRICES, PADDLE PRICE IDS SET             | Paddle prices shown, labelled one-time
+UPGRADE PAGE         | PRICES, PADDLE PRICE IDS EMPTY           | Professional $39 / Agency $139 / Enterprise $239
+UPGRADE PAGE         | CURRENT / LOWER PLANS                    | "Current plan" / "Included in your plan", no downgrade button
