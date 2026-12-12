@@ -22,6 +22,7 @@ import {
   type IntegrationProvider,
 } from "@/features/integrations/catalog";
 import { useProviderAccounts, type ProviderAccount } from "@/features/integrations/connections";
+import { useIntegrationLimitGuard } from "@/features/integrations/use-integration-limit";
 import { workspaceRole } from "@/features/workspace/hooks";
 import { videoForProvider } from "@/features/help/content";
 import { ConnectDialog } from "@/components/integrations/connect-dialog";
@@ -47,6 +48,7 @@ export function IntegrationsView() {
   const [connecting, setConnecting] = React.useState<IntegrationProvider | null>(null);
   // Viewers can see integrations but not change them.
   const canConnect = workspaceRole(workspace) !== "viewer";
+  const canAdd = useIntegrationLimitGuard(brand?.id, brandSlug);
 
   /** Active / total for each tab: engines being tracked, or providers with a connection. */
   const counts = (category: IntegrationCategory) => {
@@ -90,7 +92,7 @@ export function IntegrationsView() {
                     brandSlug={brandSlug}
                     accounts={accounts[provider]}
                     canConnect={canConnect}
-                    onConnect={() => setConnecting(provider)}
+                    onConnect={() => canAdd(provider) && setConnecting(provider)}
                   />
                 ))
               )}

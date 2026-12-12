@@ -12,6 +12,7 @@ import { useWorkspaceStore } from "@/stores/workspace-store";
 import type { User } from "@/types/types";
 import { accountHref } from "@/features/account/routes";
 import { getTeamMemberWorkspaceIds, type TeamMembersState } from "@/features/account/use-team-members";
+import { usePlanGate } from "@/features/account/use-plan-gate";
 import { ConfirmDialog } from "@/components/account/confirm-dialog";
 import {
   TEAM_ROLES,
@@ -43,6 +44,7 @@ export function TeamTab({ team }: { team: TeamMembersState }) {
   const { workspaces } = useWorkspaceStore();
   const { members: teamMembers, workspaces: teamMemberWorkspaces, isLoading, refresh: fetchTeamMembers } = team;
 
+  const gate = usePlanGate();
   const [isMutating, setIsMutating] = React.useState(false);
   const [isModalOpen, setIsModalOpen] = React.useState(false);
   const [teamMemberToEdit, setTeamMemberToEdit] = React.useState<User | null>(null);
@@ -59,6 +61,8 @@ export function TeamTab({ team }: { team: TeamMembersState }) {
   }, [teamMemberWorkspaces, workspaces]);
 
   function openAddTeamMemberModal() {
+    // Seats include the owner, who isn't in the members list.
+    if (!gate.guardLimit("teamMembers", teamMembers.length + 1)) return;
     const activeWorkspaceId = Number(workspaces.find((workspace) => workspace.active)?.id);
     setTeamMemberToEdit(null);
     setForm({

@@ -15,6 +15,7 @@ import crawlerService from "@/services/crawler";
 import siteService from "@/services/sites";
 import workspaceService from "@/services/workspaces";
 import { useWorkspaces } from "@/features/workspace/hooks";
+import { usePlanGate } from "@/features/account/use-plan-gate";
 import { countryName, nameFromDomain } from "@/features/sites/site-utils";
 import { localeFromDomain } from "../detect-locale";
 import { setSetupStep } from "../progress";
@@ -41,6 +42,7 @@ export function DomainStep() {
   const params = useSearchParams();
   const queryClient = useQueryClient();
   const workspaces = useWorkspaces();
+  const gate = usePlanGate();
   const [workspaceId, setWorkspaceId] = React.useState<string | null>(params.get("workspace"));
   const list = workspaces.data?.list ?? [];
   const active = workspaces.data?.active;
@@ -66,6 +68,9 @@ export function DomainStep() {
         await workspaceService.activateWorkspace({ id: target.work_space_id });
         await queryClient.invalidateQueries({ queryKey: workspaceKeys.list() });
       }
+      // Plan limit on sites connected at once, counted in the workspace the site goes into (now the active one).
+      const { data: existing } = await siteService.list();
+      if (!gate.guardLimit("websites", existing.length)) return;
       const { data: site } = await siteService.create({
         name: nameFromDomain(values.domain),
         url: `https://${values.domain}`,

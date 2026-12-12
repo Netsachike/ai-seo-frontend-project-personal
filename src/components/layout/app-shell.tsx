@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { useUiStore } from "@/lib/store/ui";
@@ -16,7 +16,9 @@ import { FeedbackDialog, HelpSheet } from "./help-sheet";
 import { NoSiteDialog } from "./no-site-dialog";
 import { BusyOverlay } from "@/components/brand/busy-overlay";
 import { DataForSeoConnectDialog } from "@/components/credits/dataforseo-connect-dialog";
-import { brandHref } from "./nav";
+import { FeatureGate } from "@/components/account/feature-gate";
+import { usePlanGate } from "@/features/account/use-plan-gate";
+import { ACCOUNT_FEATURES, SECTION_FEATURES, activeNavKey, brandHref } from "./nav";
 import { ShellProvider, type ShellValue } from "./shell-context";
 import { Topbar } from "./topbar";
 
@@ -42,6 +44,12 @@ export function AppShell({
   const [feedback, setFeedback] = React.useState(false);
   const [siteGate, setSiteGate] = React.useState(false);
   const router = useRouter();
+  const pathname = usePathname();
+  const gate = usePlanGate();
+  const accountKey = activeNavKey(pathname);
+  const lockedFeature = accountMode
+    ? accountKey && ACCOUNT_FEATURES[accountKey]
+    : SECTION_FEATURES[pathname.split("/")[2] ?? ""];
 
   // A site that doesn't exist (typed URL, deleted, another workspace's) goes back to the sites page, not a 404.
   const missing = lookup.notFound && !accountMode;
@@ -90,7 +98,7 @@ export function AppShell({
             tabIndex={-1}
             className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 outline-none md:px-8 md:py-8"
           >
-            {missing ? null : children}
+            {missing ? null : lockedFeature ? <FeatureGate feature={lockedFeature}>{children}</FeatureGate> : children}
           </main>
         </div>
       </div>
@@ -113,7 +121,9 @@ export function AppShell({
 
       <CommandMenu />
       <TourProvider />
-      {lookup.brand && <AgentPanel siteId={lookup.brand.id} agentHref={brandHref(brandSlug, "agent")} />}
+      {lookup.brand && gate.can("aiAssistant") && (
+        <AgentPanel siteId={lookup.brand.id} agentHref={brandHref(brandSlug, "agent")} />
+      )}
       <HelpSheet open={help} onOpenChange={setHelp} />
       <FeedbackDialog open={feedback} onOpenChange={setFeedback} />
       <NoSiteDialog open={siteGate} onOpenChange={setSiteGate} />

@@ -9,6 +9,7 @@ import { toast } from "@/lib/toast";
 import { getErrorMessage } from "@/lib/errors";
 import { PROVIDERS, type IntegrationProvider } from "@/features/integrations/catalog";
 import { useProviderAccounts, type ProviderAccount } from "@/features/integrations/connections";
+import { useIntegrationLimitGuard } from "@/features/integrations/use-integration-limit";
 import { useAutoTestConnections, useDeleteConnection /* , useTestConnection */ } from "@/features/publishing/hooks";
 import { ShopifyBlogPicker } from "@/features/publishing/shopify-blog-picker";
 import { WpcomSitePicker, useWpcomAuthorization } from "@/features/publishing/wpcom-site-picker";
@@ -53,6 +54,7 @@ export function IntegrationDetailsView({ provider }: { provider: IntegrationProv
   const meta = PROVIDERS[provider];
   const name = t(`providers.${provider}.name`);
   const canConnect = workspaceRole(workspace) !== "viewer";
+  const canAdd = useIntegrationLimitGuard(brand?.id, brandSlug);
   // Tested in the background instead of a "Test connection" button. Make is left out: its test sends a
   // payload to the user's scenario, which would run it every 1.5 s. Copy-and-paste and the feed have no test.
   useAutoTestConnections(
@@ -165,7 +167,7 @@ export function IntegrationDetailsView({ provider }: { provider: IntegrationProv
           description={t("details.emptyBody")}
           action={
             canConnect ? (
-              <Button variant="primary" onClick={() => setConnecting(true)}>
+              <Button variant="primary" onClick={() => canAdd(provider) && setConnecting(true)}>
                 {t("connect")}
               </Button>
             ) : undefined

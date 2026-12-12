@@ -19,6 +19,7 @@ import { ConnectionTestError, useCreateConnection, usePublishingConnections } fr
 import { useRssFeed } from "@/features/publishing/rss";
 import { startWixConnect } from "@/features/publishing/wix";
 import { startWpcomConnect } from "@/features/publishing/wpcom";
+import { usePlanGate } from "@/features/account/use-plan-gate";
 import { WpcomSitePicker, useWpcomAuthorization } from "@/features/publishing/wpcom-site-picker";
 import { SelectField } from "@/components/forms/select-field";
 import { ShopifyTokenGenerator } from "@/features/publishing/shopify-token-generator";
@@ -107,6 +108,9 @@ export function IntegrationStep({ site, onContinue }: { site: Site; onContinue: 
   // Make and the feed save no connection: a delivered test, or an existing feed, is what lets the user continue.
   const rss = useRssFeed(site.id);
   const [makeDelivered, setMakeDelivered] = React.useState(false);
+  const gate = usePlanGate();
+  // A new site has no connections yet, so this only stops plans with no publishing or integrations (Free).
+  const planAllows = () => gate.guardLimit("publishingSites", 0) && gate.guardLimit("integrations", 0);
   const connected: PublishPlatform | null = existing
     ? existing.method === "manual"
       ? (manualBuilderOf(existing) ?? (existing.platform === "nextjs" ? "nextjs" : "manual"))
@@ -128,6 +132,7 @@ export function IntegrationStep({ site, onContinue }: { site: Site; onContinue: 
   const canConnect = isCopyPaste(choice) || (fields.length > 0 && fields.every((f) => (values[f.key] ?? "").trim()));
 
   const signInWithWpcom = async () => {
+    if (!planAllows()) return;
     setError(null);
     setRedirecting(true);
     try {
@@ -140,6 +145,7 @@ export function IntegrationStep({ site, onContinue }: { site: Site; onContinue: 
 
   /** The backend returns Wix's installer link; its callback brings the user back to this step. */
   const installWix = async () => {
+    if (!planAllows()) return;
     setError(null);
     setRedirecting(true);
     try {
@@ -157,6 +163,7 @@ export function IntegrationStep({ site, onContinue }: { site: Site; onContinue: 
       return;
     }
     if (!choice || !canConnect || isSelfServe(choice)) return;
+    if (!planAllows()) return;
     setError(null);
     const name = t(`platform.${choice}.name`);
     const payload = isCopyPaste(choice)

@@ -23,6 +23,7 @@ import { useFormatter, useNow, useTranslations } from "next-intl";
 import type { Site } from "@/types/types";
 import { cn } from "@/lib/utils";
 import { NEW_SITE_PATH } from "@/features/site-setup/steps";
+import { useSiteLimitGuard } from "@/features/sites/use-site-limit";
 import { accountHref } from "@/features/account/routes";
 import { GROWTH_STEPS, useGrowthProgress, useRunAiScan } from "@/features/insights/hooks";
 import { useOverview, type ActivityItem, type OverviewPlatform, type PlatformGlance } from "@/features/overview/hooks";
@@ -178,6 +179,7 @@ export function OverviewView() {
 function PromoBanner() {
   const t = useTranslations("overview.promo");
   const newSite = useNewSiteHref();
+  const guardAddSite = useSiteLimitGuard(useShell().workspace?.work_space_id);
   return (
     <section className="flex flex-col gap-4 rounded-lg border border-blue/15 bg-blue-bg p-5 sm:flex-row sm:items-center">
       <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-lg bg-ink text-ink-fg">
@@ -188,7 +190,7 @@ function PromoBanner() {
         <p className="text-small text-fg-2">{t("body")}</p>
       </div>
       <Button asChild variant="primary" className="shrink-0">
-        <Link href={newSite}>
+        <Link href={newSite} onClick={guardAddSite}>
           <PlusIcon />
           {t("cta")}
         </Link>
@@ -369,6 +371,7 @@ function QuickActions() {
   const t = useTranslations("overview.quick");
   const { brandSlug } = useShell();
   const newSite = useNewSiteHref();
+  const guardAddSite = useSiteLimitGuard(useShell().workspace?.work_space_id);
   const items: { key: "add" | "opportunities" | "content" | "audit"; icon: LucideIcon; tile: string; href: string }[] =
     [
       { key: "add", icon: PlusIcon, tile: "bg-ink text-ink-fg", href: newSite },
@@ -394,6 +397,7 @@ function QuickActions() {
           <li key={key}>
             <Link
               href={href}
+              onClick={key === "add" ? guardAddSite : undefined}
               className="flex items-center gap-3 rounded-lg border border-border p-3 transition-colors duration-120 hover:border-border-strong hover:bg-surface-2/60"
             >
               <span aria-hidden className={cn("grid size-9 shrink-0 place-items-center rounded-md", tile)}>
