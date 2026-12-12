@@ -1,4 +1,5 @@
-import { Geist, Geist_Mono, Noto_Sans_Arabic } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 
 export const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin", "latin-ext"] });
 export const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
@@ -6,11 +7,17 @@ export const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["
 /*
  * Script fonts are never preloaded. Their class is only attached for the
  * matching locale, so other locales never reference (or download) them.
+ *
+ * Noto Sans Arabic is self-hosted: through next/font/google, Turbopack failed
+ * to resolve one of its font files ("next/font/google queries have exactly one
+ * entry") and every page returned 500. The file is Google's variable font,
+ * Arabic subset, weights 400–600.
  */
-const notoArabic = Noto_Sans_Arabic({
+const notoArabic = localFont({
+  src: "../assets/fonts/noto-sans-arabic-arabic-400-600.woff2",
   variable: "--font-noto-arabic",
-  subsets: ["arabic"],
-  weight: ["400", "500", "600"],
+  weight: "400 600",
+  display: "swap",
   preload: false,
 });
 
