@@ -5,6 +5,7 @@ import { MenuIcon, MessageCircleIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { useUiStore } from "@/lib/store/ui";
+import { usePlanGate } from "@/features/account/use-plan-gate";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/brand/logo";
 import { WorkspaceSwitcher } from "./context-switcher";
@@ -27,6 +28,7 @@ export function Topbar({ variant = "app" }: { variant?: "app" | "sites" }) {
   const { openMobileNav } = useShell();
   const agentOpen = useUiStore((s) => s.agentPanelOpen);
   const setAgentOpen = useUiStore((s) => s.setAgentPanelOpen);
+  const gate = usePlanGate();
 
   return (
     <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-1 border-b border-border bg-surface/95 px-2 backdrop-blur-sm sm:gap-2 md:px-6">
@@ -59,7 +61,7 @@ export function Topbar({ variant = "app" }: { variant?: "app" | "sites" }) {
         className="sm:hidden"
         aria-label={t("askRankoya")}
         aria-expanded={agentOpen}
-        onClick={() => setAgentOpen(!agentOpen)}
+        onClick={() => (agentOpen || gate.guard("aiAssistant")) && setAgentOpen(!agentOpen)}
       >
         <MessageCircleIcon />
       </Button>
@@ -68,7 +70,7 @@ export function Topbar({ variant = "app" }: { variant?: "app" | "sites" }) {
         data-tour="ask-rankoya"
         className="hidden h-9 ps-3 pe-2.5 sm:inline-flex"
         aria-expanded={agentOpen}
-        onClick={() => setAgentOpen(!agentOpen)}
+        onClick={() => (agentOpen || gate.guard("aiAssistant")) && setAgentOpen(!agentOpen)}
       >
         <MessageCircleIcon />
         {t("askRankoya")}

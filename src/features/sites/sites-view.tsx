@@ -30,6 +30,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { faviconFor, siteSlug } from "./site-utils";
 import { useDeleteSite, useSiteStats } from "./hooks";
+import { useSiteLimitGuard } from "./use-site-limit";
 
 /**
  * Where every session starts: pick the site to work on. Nothing else in the
@@ -41,6 +42,7 @@ export function SitesView() {
   const session = useSessionUser();
   const { workspace } = useShell();
   const sites = useSites(workspace?.work_space_id);
+  const guardAddSite = useSiteLimitGuard(workspace?.work_space_id);
   const [deleting, setDeleting] = React.useState<Site | null>(null);
 
   return (
@@ -67,7 +69,7 @@ export function SitesView() {
           <div className="flex shrink-0 items-center gap-1">
             {/* At the top, so it stays in view however many sites there are. */}
             <Button asChild variant="primary">
-              <Link href={NEW_SITE_PATH}>
+              <Link href={NEW_SITE_PATH} onClick={guardAddSite}>
                 <PlusIcon />
                 {t("addSite")}
               </Link>
@@ -122,6 +124,7 @@ export function SitesView() {
               <li>
                 <Link
                   href={NEW_SITE_PATH}
+                  onClick={guardAddSite}
                   className="flex min-h-20 items-center gap-4 rounded-xl border border-dashed border-border-strong px-6 py-5 text-fg-2 transition-colors hover:border-fg-3 hover:bg-surface hover:text-fg"
                 >
                   <span className="grid size-11 place-items-center rounded-lg bg-surface text-fg">

@@ -39,6 +39,8 @@ export type SessionUser = {
   active_workspace_id: number;
   active_workspace_name: string;
   subscriptions: AllUserSubscriptionsNew;
+  /** Tier (1–3) of an active AppSumo license; the plan gates treat it as Professional/Agency/Enterprise. */
+  appsumo_tier?: number | null;
   tour_completed?: boolean;
 };
 
@@ -76,6 +78,7 @@ export const mapUserToSession = (user: User): SessionUser => {
     active_workspace_id: user.active_workspace?.id ?? 0,
     active_workspace_name: user.active_workspace?.name ?? "",
     subscriptions: user.subscriptions,
+    appsumo_tier: user.appsumo_license?.status === "active" ? user.appsumo_license.tier : null,
     tour_completed: user.tour_completed ?? false,
   };
 };

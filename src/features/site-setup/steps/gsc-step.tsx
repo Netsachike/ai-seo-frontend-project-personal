@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 
 import type { Site } from "@/types/types";
 import { getErrorMessage } from "@/lib/errors";
+import { usePlanGate } from "@/features/account/use-plan-gate";
 import { isGscReady, startGscConnect, useGscOverview } from "@/features/search-console/hooks";
 import { GscPropertyPicker } from "@/features/search-console/gsc-property-picker";
 import { PlatformLogo } from "@/components/brand/platform-logo";
@@ -25,6 +26,7 @@ import { setupPath } from "../steps";
 export function GscStep({ site, onContinue }: { site: Site; onContinue: (skipped: boolean) => void }) {
   const t = useTranslations("siteSetup.gsc");
   const draft = useDraft(site.id);
+  const gate = usePlanGate();
   const overview = useGscOverview(site.id);
   const [connecting, setConnecting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -44,6 +46,8 @@ export function GscStep({ site, onContinue }: { site: Site; onContinue: (skipped
   }, [connected, connection, draft.gsc, site.id]);
 
   const connect = async () => {
+    // A new site has no integrations yet, so this only stops plans with none (Free).
+    if (!gate.guardLimit("integrations", 0)) return;
     setConnecting(true);
     setError(null);
     try {

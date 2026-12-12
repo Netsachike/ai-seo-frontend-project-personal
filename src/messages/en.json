@@ -428,6 +428,7 @@
     "nav": {
       "label": "Main",
       "soon": "Soon",
+      "locked": "Not in your plan",
       "labelSoon": "{label} (coming soon)",
       "groups": {
         "insights": "Insights",
@@ -2524,6 +2525,38 @@
         "credits": "{formatted} credits",
         "comingSoon": "Coming soon",
         "buy": "Buy credits"
+      }
+    },
+    "gate": {
+      "featureTitle": "{feature} isn't in your plan",
+      "featureBody": "{feature} comes with the {plan} plan and above.",
+      "featureBodyContact": "This isn't available on any plan yet. Contact support to discuss it.",
+      "cheapest": "{plan} starts at {price}, one-time.",
+      "seePlans": "See plans",
+      "notNow": "Not now",
+      "features": {
+        "aiVisibility": "AI visibility tracking",
+        "rankTracking": "Google rank tracking",
+        "keywordResearch": "Keyword research",
+        "competitorAnalysis": "Competitor analysis",
+        "aiAssistant": "The AI SEO assistant",
+        "contentGeneration": "AI content generation",
+        "contentPlanning": "Content planning",
+        "customDomain": "Custom domain and White Label",
+        "agency": "The agency kit",
+        "reseller": "The reseller console"
+      },
+      "limitTitle": {
+        "websites": "You've reached your site limit",
+        "publishingSites": "You've reached your publishing limit",
+        "integrations": "You've reached your integration limit",
+        "teamMembers": "You've reached your team limit"
+      },
+      "limitBody": {
+        "websites": "Your {plan} plan includes {limit, plural, =0 {no sites} one {# site} other {# sites}} at a time. Remove one or upgrade to add another.",
+        "publishingSites": "Your {plan} plan includes {limit, plural, =0 {no publishing to your sites} one {publishing to # site} other {publishing to # sites}}. Upgrade to publish articles here.",
+        "integrations": "Your {plan} plan includes {limit, plural, =0 {no integrations} one {# integration} other {# integrations}} at a time. Disconnect one or upgrade to connect another.",
+        "teamMembers": "Your {plan} plan includes {limit, plural, one {# seat, yours} other {# seats, yours included}}. Upgrade to invite team members."
       }
     },
     "locked": {

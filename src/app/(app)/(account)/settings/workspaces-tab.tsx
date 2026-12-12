@@ -9,7 +9,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "@/lib/toast";
 import { getErrorMessage, mentionsUpgrade } from "@/lib/errors";
 // White Label gate off for testing the custom domain flow; restore before launch.
-// import { hasWhiteLabel } from "@/lib/subscription";
+import { usePlanGate } from "@/features/account/use-plan-gate";
 import { useWorkspaceStore, type Workspace } from "@/stores/workspace-store";
 import type { User } from "@/types/types";
 import { accountHref, type SettingsTab } from "@/features/account/routes";
@@ -99,16 +99,12 @@ export function WorkspacesTab({
     setWorkspaceToEdit(null);
   }
 
-  // White Label is gated behind the reseller_seats add-on. Without it the
-  // button opens the upgrade prompt instead.
-  // White Label gate off for testing the custom domain flow; restore before launch.
-  // const canWhiteLabel = hasWhiteLabel(session?.subscriptions);
+  // White Label (custom domain and branding) needs Enterprise or the White Label
+  // add-on (reseller_seats). Without either the button opens the upgrade dialog.
+  const gate = usePlanGate();
 
   const openWhiteLabelModal = (workspace: Workspace) => {
-    // if (!canWhiteLabel) {
-    //   setIsWhiteLabelUpgradeOpen(true);
-    //   return;
-    // }
+    if (!gate.guard("customDomain")) return;
     setWorkspaceToWhiteLabel(workspace);
     setIsWhiteLabelModalOpen(true);
   };

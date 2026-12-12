@@ -5,6 +5,8 @@ import { Building2Icon, SparklesIcon, StoreIcon, ZapIcon, type LucideIcon } from
 export {
   canUseAgencyResources,
   canUseResellerConsole,
+  canUseWhiteLabel,
+  getSessionPlan,
   getActivePlan,
   isAdminSession,
   normalizePlan,

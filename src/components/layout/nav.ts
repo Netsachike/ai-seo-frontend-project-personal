@@ -15,6 +15,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import type { BooleanFeature } from "@/config/entitlements";
 import type { PlanAccessSession } from "@/lib/plan-core";
 
 export type NavKey =
@@ -106,6 +107,32 @@ export const navGroups: NavGroup[] = [
 ];
 
 export const navKeys = navGroups.flatMap((g) => g.items.map((i) => i.key));
+
+/**
+ * Brand sections that need a plan feature (docs/subscription_tiers_checklist.md).
+ * The shell shows a locked page in their place, and the sidebar a lock icon.
+ */
+export const SECTION_FEATURES: Partial<Record<string, BooleanFeature>> = {
+  visibility: "aiVisibility",
+  rankings: "rankTracking",
+  keywords: "keywordResearch",
+  topics: "keywordResearch",
+  competitors: "competitorAnalysis",
+  articles: "contentGeneration",
+  content: "contentGeneration",
+  calendar: "contentPlanning",
+  agent: "aiAssistant",
+};
+
+/** Account-level pages that need a plan feature. */
+export const ACCOUNT_FEATURES: Partial<Record<NavKey, BooleanFeature>> = {
+  agency: "agency",
+  resellers: "reseller",
+};
+
+/** The feature a nav item needs, if any. */
+export const navItemFeature = (item: NavItem): BooleanFeature | undefined =>
+  item.href ? ACCOUNT_FEATURES[item.key] : SECTION_FEATURES[item.key];
 
 /** Brand-scoped sections only: the ones that live under /[brand]/…. */
 const brandNavKeys = navGroups.flatMap((g) => g.items.filter((i) => !i.href).map((i) => i.key));

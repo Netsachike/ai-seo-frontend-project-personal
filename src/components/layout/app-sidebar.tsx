@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeftRightIcon, PanelLeftCloseIcon, PanelLeftOpenIcon, SparklesIcon } from "lucide-react";
+import { ArrowLeftRightIcon, LockIcon, PanelLeftCloseIcon, PanelLeftOpenIcon, SparklesIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { dirFor } from "@/i18n/config";
@@ -20,7 +20,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { Logo } from "@/components/brand/logo";
 import { UserAvatar } from "./avatars";
 import { SiteFavicon } from "./site-favicon";
-import { activeNavKey, navGroups, navItemHref, type NavItem } from "./nav";
+import { usePlanGate } from "@/features/account/use-plan-gate";
+import { activeNavKey, navGroups, navItemFeature, navItemHref, type NavItem } from "./nav";
 import { useShell } from "./shell-context";
 
 /** Tooltips sit on the inline-end side, which is physical left in RTL. */
@@ -210,6 +211,7 @@ export function SidebarNav({
   const { brandSlug, noSite, requireSite } = useShell();
   const session = useSessionUser();
   const active = activeNavKey(usePathname());
+  const gate = usePlanGate();
   const items = navGroups.flatMap((g) => g.items).filter((item) => !item.visible || item.visible(session));
   const navRef = React.useRef<HTMLElement>(null);
 
@@ -221,19 +223,24 @@ export function SidebarNav({
   return (
     <nav ref={navRef} aria-label={t("label")} data-tour="sidebar-nav" className={className}>
       <ul className="flex flex-col gap-1">
-        {items.map((item) => (
-          <li key={item.key}>
-            <NavLink
-              item={item}
-              href={navItemHref(item, brandSlug)}
-              active={item.key === active}
-              collapsed={collapsed}
-              onNavigate={onNavigate}
-              // Site pages can't open without a site: greyed out, and a click explains what to do.
-              onLocked={noSite && !item.href ? requireSite : undefined}
-            />
-          </li>
-        ))}
+        {items.map((item) => {
+          const feature = navItemFeature(item);
+          return (
+            <li key={item.key}>
+              <NavLink
+                item={item}
+                href={navItemHref(item, brandSlug)}
+                active={item.key === active}
+                collapsed={collapsed}
+                onNavigate={onNavigate}
+                // Site pages can't open without a site: greyed out, and a click explains what to do.
+                onLocked={noSite && !item.href ? requireSite : undefined}
+                // Still opens: the page explains which plan unlocks it.
+                planLocked={feature !== undefined && !gate.can(feature)}
+              />
+            </li>
+          );
+        })}
       </ul>
     </nav>
   );
@@ -246,6 +253,7 @@ function NavLink({
   collapsed,
   onNavigate,
   onLocked,
+  planLocked = false,
 }: {
   item: NavItem;
   href: string;
@@ -254,6 +262,8 @@ function NavLink({
   onNavigate?: () => void;
   /** Set when the page needs a site and none is open: renders a greyed button that calls this. */
   onLocked?: () => void;
+  /** The plan doesn't include this page: shows a lock. */
+  planLocked?: boolean;
 }) {
   const t = useTranslations("shell.nav");
   const side = useEndSide();
@@ -264,6 +274,7 @@ function NavLink({
     <>
       <Icon aria-hidden className="size-[18px] shrink-0 stroke-[1.75]" />
       {!collapsed && <span className="min-w-0 flex-1 truncate">{label}</span>}
+      {!collapsed && planLocked && <LockIcon aria-label={t("locked")} className="size-3.5 shrink-0 text-nav-muted" />}
       {!collapsed && item.soon && (
         <span className="rounded-sm bg-nav-hover px-1.5 text-[11px] leading-4 font-semibold text-nav-muted">
           {t("soon")}

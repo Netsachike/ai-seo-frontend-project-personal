@@ -11,6 +11,7 @@ import { readClientCookie, setClientCookie } from "@/lib/cookies";
 import { THEME_COOKIE, type ThemePreference } from "@/lib/theme";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
+import { UpgradeDialog } from "@/components/account/upgrade-dialog";
 import { BrandGate } from "@/components/providers/brand-gate";
 import { BrandProvider } from "@/components/providers/brand-provider";
 import type { BrandConfig } from "@/config/brand";
@@ -94,6 +95,7 @@ export function Providers({
               <TooltipProvider>
                 <BrandGate vendorHost={vendorHost}>{children}</BrandGate>
                 <Toaster />
+                <UpgradeDialog />
               </TooltipProvider>
             </Direction.Provider>
           </NuqsAdapter>

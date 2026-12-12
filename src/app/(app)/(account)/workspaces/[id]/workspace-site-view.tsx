@@ -21,8 +21,7 @@ import { useTranslations } from "next-intl";
 
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-// White Label gate off for testing the custom domain flow; restore before launch.
-// import { hasWhiteLabel } from "@/lib/subscription";
+import { usePlanGate } from "@/features/account/use-plan-gate";
 import { DEFAULT_BRAND_COLORS, DEFAULT_LOGIN_CAROUSEL, normalizeCarousel } from "@/config/brand";
 import CustomDomainService, { type CustomDomainConfig } from "@/services/custom-domain";
 import { useWorkspaceStore } from "@/stores/workspace-store";
@@ -107,8 +106,8 @@ export function WorkspaceSiteView({ id }: { id: string }) {
   const [isDeleting, setIsDeleting] = React.useState(false);
   const [pendingDnsId, setPendingDnsId] = React.useState<string | null>(null);
 
-  // White Label gate off for testing the custom domain flow; restore before launch.
-  // const hasResellerSeats = hasWhiteLabel(session?.subscriptions);
+  // Custom domains need Enterprise or the White Label add-on; otherwise the upgrade dialog opens.
+  const gate = usePlanGate();
 
   const domainsQuery = useQuery({
     queryKey: [...accountKeys.domains(), id],
@@ -176,19 +175,13 @@ export function WorkspaceSiteView({ id }: { id: string }) {
   }, []);
 
   const handleEditConfig = (domainData: DomainRecord) => {
-    // if (!hasResellerSeats) {
-    //   setIsUpgradeModalOpen(true);
-    //   return;
-    // }
+    if (!gate.guard("customDomain")) return;
     setSelectedDomain(domainData);
     setIsModalOpen(true);
   };
 
   const handleAddNewDomain = () => {
-    // if (!hasResellerSeats) {
-    //   setIsUpgradeModalOpen(true);
-    //   return;
-    // }
+    if (!gate.guard("customDomain")) return;
     setSelectedDomain(null);
     setIsModalOpen(true);
   };
