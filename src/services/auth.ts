@@ -8,7 +8,7 @@ import type {
   RegisterPayload,
   resetPasswordPayload,
   resetPasswordResponse,
-  UserResource,
+  MeData,
 } from "@/types/types";
 
 /** Login, logout and the current user. Tokens are Sanctum personal access tokens. */
@@ -52,9 +52,15 @@ const authService = {
     return response.data;
   },
 
-  me: async () => {
-    const response = await api.get<ApiSuccess<UserResource>>("/me");
-    return response.data;
+  /**
+   * The signed-in user in full (same User as login), the tour flag and the
+   * active workspace. Accepts the body with or without the `{ success, data }`
+   * envelope.
+   */
+  me: async (): Promise<MeData> => {
+    const response = await api.get<ApiSuccess<MeData> | MeData>("/me");
+    const body = response.data;
+    return "user" in body ? body : body.data;
   },
 };
 

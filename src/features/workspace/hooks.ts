@@ -7,7 +7,13 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import type { AllUserWorkspace, Role, Site } from "@/types/types";
-import { getSessionUserFromCookie, writeSessionUserCookie } from "@/lib/auth-session";
+import {
+  getSessionUserFromCookie,
+  mapUserToSession,
+  storeLoginWorkspaces,
+  writeSessionUserCookie,
+  type SessionUser,
+} from "@/lib/auth-session";
 import { getMe, getUsage } from "@/lib/mocks/store";
 import { meKeys, siteKeys, workspaceKeys } from "@/lib/api/query-keys";
 import { useUiStore } from "@/lib/store/ui";
@@ -79,13 +85,16 @@ export function useSite(siteId: number | undefined) {
   });
 }
 
+/** How often `/me` is polled while the tab is visible, so plan changes made elsewhere (admin, checkout) show up. */
+const PROFILE_POLL_MS = 60_000;
+
 /**
- * `GET /me` on every load and whenever the tab regains focus: confirms the
- * token is still valid (a 401 signs the user out) and keeps the cookie's name,
- * email and plan in step with the backend. The plan only syncs when `/me`
- * returns `subscriptions`, so a plan changed from the admin shows after a
- * refresh instead of after the next sign-in. A changed plan refetches every
- * query, since limits and gated pages depend on it.
+ * `GET /me` on every load, whenever the tab regains focus, and every minute
+ * while it is visible. It confirms the token is still valid (a 401 signs the
+ * user out) and rebuilds the `authUser` cookie from the full user the backend
+ * returns: name, email, role, plan, add-ons and active workspace. A changed
+ * plan or workspace refetches every query, since limits, gated pages and
+ * site lists depend on them.
  */
 function useProfileRefresh(session: ReturnType<typeof useSessionUser>) {
   const queryClient = useQueryClient();
@@ -95,25 +104,30 @@ function useProfileRefresh(session: ReturnType<typeof useSessionUser>) {
     staleTime: 30_000,
     refetchOnMount: "always",
     refetchOnWindowFocus: "always",
-    queryFn: async () => (await authService.me()).data,
+    refetchInterval: PROFILE_POLL_MS,
+    refetchIntervalInBackground: false,
+    queryFn: authService.me,
   });
   React.useEffect(() => {
-    const user = profile.data;
-    if (!user || !session) return;
-    const profileChanged = user.name !== session.fullName || user.email !== session.email;
-    const planChanged =
-      user.subscriptions !== undefined && JSON.stringify(user.subscriptions) !== JSON.stringify(session.subscriptions);
-    if (!profileChanged && !planChanged) return;
-    const [firstName, ...rest] = user.name.trim().split(/\s+/);
-    writeSessionUserCookie({
+    const me = profile.data;
+    if (!me?.user || !session) return;
+    const fresh = mapUserToSession(me.user);
+    const next: SessionUser = {
       ...session,
-      fullName: user.name,
-      firstName: firstName ?? "",
-      lastName: rest.join(" "),
-      email: user.email,
-      subscriptions: user.subscriptions ?? session.subscriptions,
-    });
-    if (planChanged) void queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] !== meKeys.all[0] });
+      ...fresh,
+      // `/me` sends no AppSumo license object; keep the tier from sign-in unless it does.
+      appsumo_tier: me.user.appsumo_license === undefined ? session.appsumo_tier : fresh.appsumo_tier,
+      // A tour finished in this browser is recorded before the backend confirms it.
+      tour_completed: Boolean(me.tour_completed || me.user.tour_completed || session.tour_completed),
+    };
+    if (JSON.stringify(next) === JSON.stringify(session)) return;
+    storeLoginWorkspaces(me.user);
+    writeSessionUserCookie(next);
+    const planChanged = JSON.stringify(next.subscriptions) !== JSON.stringify(session.subscriptions);
+    const workspaceChanged = next.active_workspace_id !== session.active_workspace_id;
+    if (planChanged || workspaceChanged) {
+      void queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] !== meKeys.all[0] });
+    }
   }, [profile.data, session, queryClient]);
 }
 

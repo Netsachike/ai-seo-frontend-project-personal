@@ -927,15 +927,15 @@ export interface LoginData {
   token: string;
 }
 
-/** `GET /me` → `data` (UserResource). */
-export interface UserResource {
-  id: number;
-  name: string;
-  email: string;
-  email_verified_at: DateTime | null;
-  created_at: DateTime;
-  /** Not sent yet: the backend needs to add it to UserResource so plan changes reach the app without a new sign-in. */
-  subscriptions?: AllUserSubscriptionsNew;
+/**
+ * `GET /me` → `data`: the full User (same shape as login), plus the
+ * account-level tour flag and the active workspace.
+ */
+export interface MeData {
+  user: User;
+  /** `null` until the tours are completed or dismissed. */
+  tour_completed: boolean | null;
+  workspace: Workspace | null;
 }
 
 // ── Sites ────────────────────────────────────────────────────────────────
