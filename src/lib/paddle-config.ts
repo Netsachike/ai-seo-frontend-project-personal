@@ -44,3 +44,16 @@ export function getPlanPriceId(plan: PlanName): string | undefined {
   if (plan === "free") return undefined;
   return PLAN_PRICE_IDS[plan] || undefined;
 }
+
+/**
+ * Credit top-ups sold in Settings → Usage while billing is on Rankoya credits.
+ * One-time prices; the backend grants the credits from the Paddle webhook.
+ */
+export const CREDIT_TOPUP_PRICE_IDS = {
+  credits_20: process.env.NEXT_PUBLIC_PADDLE_CREDITS_20 ?? "",
+  credits_30: process.env.NEXT_PUBLIC_PADDLE_CREDITS_30 ?? "",
+  credits_40: process.env.NEXT_PUBLIC_PADDLE_CREDITS_40 ?? "",
+  credits_50: process.env.NEXT_PUBLIC_PADDLE_CREDITS_50 ?? "",
+} as const;
+
+export type CreditTopUp = keyof typeof CREDIT_TOPUP_PRICE_IDS;

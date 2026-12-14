@@ -2,33 +2,25 @@
 
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CheckIcon, CoinsIcon, FolderDownIcon, XIcon } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { CheckIcon, FolderDownIcon, XIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
 import { toast } from "@/lib/toast";
 import { getErrorMessage } from "@/lib/errors";
 import { getActivePlan, type PlanName } from "@/lib/plan";
-import {
-  CREDIT_PACK_PRICE_IDS,
-  PLAN_PRICE_IDS,
-  WHITE_LABEL_PRICE_IDS,
-  type CreditPack,
-  type PaidPlan,
-} from "@/lib/paddle-config";
-import {
-  CREDIT_PACKS,
-  CREDIT_PACKS_ON_SALE,
-  PLAN_PRICES,
-  WHITE_LABEL_TIERS,
-  type WhiteLabelTier,
-} from "@/config/pricing";
+// Credit packs moved to Settings → Usage; the old pack cards below are commented out.
+// import { CREDIT_PACK_PRICE_IDS, type CreditPack } from "@/lib/paddle-config";
+import { PLAN_PRICE_IDS, WHITE_LABEL_PRICE_IDS, type PaidPlan } from "@/lib/paddle-config";
+// import { CREDIT_PACKS, CREDIT_PACKS_ON_SALE } from "@/config/pricing";
+import { PLAN_PRICES, WHITE_LABEL_TIERS, type WhiteLabelTier } from "@/config/pricing";
 import { PLAN_ENTITLEMENTS, type BooleanFeature, type CountedResource } from "@/config/entitlements";
 import SubscriptionService from "@/services/subscriptions";
 import { PaddleContext } from "@/providers/paddle-provider";
 import { accountHref } from "@/features/account/routes";
 import { useSessionUser } from "@/features/account/use-session-user";
-import { usePaddlePrices } from "@/features/account/use-paddle-prices";
+import { usePaddlePrices, useWholeDollars } from "@/features/account/use-paddle-prices";
+import { usePaddleCheckout } from "@/features/account/use-paddle-checkout";
 // White Label gate off for testing the custom domain flow; restore before launch.
 // import { useWhiteLabelAccess } from "@/features/account/use-white-label-access";
 import { ConfirmDialog } from "@/components/account/confirm-dialog";
@@ -37,6 +29,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import type en from "@/messages/en.json";
@@ -100,7 +93,7 @@ const WHITELABEL_FEATURES: WhiteLabelFeatureKey[] = [
   "wlSupport",
 ];
 
-const CREDIT_PACK_KEYS = Object.keys(CREDIT_PACK_PRICE_IDS) as CreditPack[];
+// const CREDIT_PACK_KEYS = Object.keys(CREDIT_PACK_PRICE_IDS) as CreditPack[];
 
 /** Order the plan features are listed in on the cards. */
 const BOOLEAN_FEATURES: BooleanFeature[] = [
@@ -120,16 +113,17 @@ const COUNTED_RESOURCES: CountedResource[] = ["websites", "publishingSites", "in
 const ALL_PRICE_IDS = [
   ...Object.values(PLAN_PRICE_IDS),
   ...Object.values(WHITE_LABEL_PRICE_IDS),
-  ...Object.values(CREDIT_PACK_PRICE_IDS),
+  // ...Object.values(CREDIT_PACK_PRICE_IDS),
 ];
 
-type UpgradeTab = "app" | "whitelabel" | "credits";
+// Credit packs moved to Settings → Usage: "credits" is no longer a tab here.
+type UpgradeTab = "app" | "whitelabel";
 
 /** Reads ?tab in a Suspense-isolated child, like the settings page. */
 function UpgradeParamsReader({ onChange }: { onChange: (tab: UpgradeTab) => void }) {
   const searchParams = useSearchParams();
   const param = searchParams.get("tab");
-  const tab: UpgradeTab = param === "whitelabel" || param === "credits" ? param : "app";
+  const tab: UpgradeTab = param === "whitelabel" ? param : "app";
   React.useEffect(() => {
     onChange(tab);
   }, [tab, onChange]);
@@ -144,12 +138,12 @@ function UpgradeParamsReader({ onChange }: { onChange: (tab: UpgradeTab) => void
 export function UpgradeView() {
   const t = useTranslations("account.upgrade");
   const tPlan = useTranslations("account.plans");
-  const format = useFormatter();
+  const wholeDollars = useWholeDollars();
   const router = useRouter();
   const [activeTab, setActiveTab] = React.useState<UpgradeTab>("app");
   const handleTabParam = React.useCallback((tab: UpgradeTab) => setActiveTab(tab), []);
 
-  const { paddle, paddleReady, paddleConfigured } = React.useContext(PaddleContext);
+  const { paddleReady, paddleConfigured } = React.useContext(PaddleContext);
   const livePrices = usePaddlePrices(ALL_PRICE_IDS);
   const sessionUser = useSessionUser();
   const activePlan = getActivePlan(sessionUser?.subscriptions);
@@ -184,41 +178,21 @@ export function UpgradeView() {
     [t, tPlan],
   );
 
-  /** Paddle's formatted price, else the hardcoded default, else null ("price coming soon"). */
+  /**
+   * Paddle's price rounded to a whole number; `undefined` while it loads (the
+   * card shows a skeleton); the hardcoded default only once Paddle has no
+   * price; null when neither exists ("price coming soon").
+   */
   const displayPrice = React.useCallback(
-    (priceId: string, fallback: number | null) =>
-      (priceId && livePrices[priceId]) || (fallback != null ? format.number(fallback, "currency") : null),
-    [livePrices, format],
+    (priceId: string, fallback: number | null): string | null | undefined => {
+      const live = livePrices.get(priceId);
+      if (live !== null) return live;
+      return fallback != null ? wholeDollars(fallback) : null;
+    },
+    [livePrices, wholeDollars],
   );
 
-  const openCheckout = React.useCallback(
-    (priceId: string) => {
-      if (!priceId) {
-        toast.error(t("errors.noPrice"));
-        return;
-      }
-      if (!paddle || !paddleReady) {
-        toast.error(t("errors.notReady"));
-        return;
-      }
-      try {
-        // customData lets the backend webhook attribute the payment.
-        paddle.Checkout.open({
-          items: [{ priceId, quantity: 1 }],
-          customer: { email: sessionUser?.email ?? "" },
-          customData: { userId: sessionUser?.id, email: sessionUser?.email },
-          settings: {
-            theme: document.documentElement.classList.contains("dark") ? "dark" : "light",
-            displayMode: "overlay",
-            variant: "one-page",
-          },
-        });
-      } catch (error) {
-        toast.error(getErrorMessage(error, t("errors.checkout")));
-      }
-    },
-    [paddle, paddleReady, sessionUser, t],
-  );
+  const openCheckout = usePaddleCheckout();
 
   const handleCardAction = React.useCallback(
     (plan: PlanCard) => {
@@ -305,7 +279,8 @@ export function UpgradeView() {
         <TabsList variant="segmented" className="self-start">
           <TabsTrigger value="app">{t("tabs.app")}</TabsTrigger>
           <TabsTrigger value="whitelabel">{t("tabs.whitelabel")}</TabsTrigger>
-          <TabsTrigger value="credits">{t("tabs.credits")}</TabsTrigger>
+          {/* Credit packs moved to Settings → Usage.
+          <TabsTrigger value="credits">{t("tabs.credits")}</TabsTrigger> */}
         </TabsList>
 
         {!paddleConfigured && (
@@ -383,6 +358,7 @@ export function UpgradeView() {
           </ul>
         </TabsContent>
 
+        {/* Credit packs moved to Settings → Usage (shown under "How you pay for live search data").
         <TabsContent value="credits" className="flex flex-col gap-4">
           <p className="text-small text-fg-2">{t("creditPacks.intro")}</p>
           <ul className="grid items-stretch gap-5 sm:grid-cols-2 xl:grid-cols-5">
@@ -398,7 +374,7 @@ export function UpgradeView() {
               />
             ))}
           </ul>
-        </TabsContent>
+        </TabsContent> */}
       </Tabs>
 
       {/* White Label gate off for testing the custom domain flow; restore before launch.
@@ -436,8 +412,8 @@ function PricingCard({
   plan: PlanCard;
   name: string;
   description: string;
-  /** Formatted price, or null when none is set yet. */
-  price: string | null;
+  /** Formatted price; undefined while Paddle loads (skeleton); null when none is set yet. */
+  price: string | null | undefined;
   features: FeatureLine[];
   action: PlanAction;
   paddleReady: boolean;
@@ -481,7 +457,12 @@ function PricingCard({
 
         <div className="flex flex-col gap-1">
           <div className="flex items-end gap-2">
-            {price != null ? (
+            {price === undefined ? (
+              <>
+                <Skeleton className="h-11 w-28" />
+                <span className="sr-only">{t("card.loading")}</span>
+              </>
+            ) : price != null ? (
               <>
                 <span className="text-metric-xl text-fg">{price}</span>
                 <span className="mb-1.5 text-small text-fg-3">{t("card.oneTime")}</span>
@@ -525,6 +506,7 @@ function PricingCard({
   );
 }
 
+/* Credit packs moved to Settings → Usage.
 function CreditPackCard({
   name,
   credits,
@@ -536,7 +518,7 @@ function CreditPackCard({
   name: string;
   credits: number;
   price: string | null;
-  /** False until credit packs launch (see CREDIT_PACKS_ON_SALE) or while the pack has no Paddle price ID. */
+  // False until credit packs launch (see CREDIT_PACKS_ON_SALE) or while the pack has no Paddle price ID.
   onSale: boolean;
   paddleReady: boolean;
   onBuy: () => void;
@@ -578,3 +560,4 @@ function CreditPackCard({
     </li>
   );
 }
+*/
