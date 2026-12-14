@@ -1,11 +1,11 @@
 "use client";
 
-import type { PublishingConnection } from "@/types/types";
+import type { GscConnection, PublishingConnection } from "@/types/types";
 import { isGscReady, useGscOverview } from "@/features/search-console/hooks";
 import { isPublishingPlatform } from "@/features/publishing/forms";
 import { usePublishingConnections } from "@/features/publishing/hooks";
 import { INTEGRATION_PROVIDERS, PROVIDERS, type IntegrationProvider } from "./catalog";
-import { connectionsFor, useIntegrations } from "./store";
+import { connectionsFor, useIntegrations, type IntegrationConnection } from "./store";
 
 /** One connected account, whichever source it came from. */
 export type ProviderAccount = {
@@ -42,21 +42,22 @@ export function manualBuilderOf(c: PublishingConnection): "lovable" | null {
 }
 
 /**
- * Accounts per provider for one site: publishing connections and Search
- * Console from the backend, Analytics and Telegram from the browser store
- * (no endpoint yet).
+ * Accounts per provider for one site, from its publishing connections, its
+ * Search Console connection and the browser-stored connections (Analytics,
+ * Telegram: no endpoint yet).
  */
-export function useProviderAccounts(siteId: number | undefined, brandSlug: string) {
-  const publishing = usePublishingConnections(siteId);
-  const gsc = useGscOverview(siteId);
-  const local = useIntegrations((s) => s.connections);
-
-  const accounts = Object.fromEntries(
+export function mapProviderAccounts(
+  publishingData: PublishingConnection[] | undefined,
+  gscConnection: GscConnection | null | undefined,
+  local: IntegrationConnection[],
+  brandSlug: string,
+): Record<IntegrationProvider, ProviderAccount[]> {
+  return Object.fromEntries(
     INTEGRATION_PROVIDERS.map((provider): [IntegrationProvider, ProviderAccount[]] => {
       if (isPublishingPlatform(provider)) {
         return [
           provider,
-          (publishing.data ?? [])
+          (publishingData ?? [])
             // Lovable also keeps the copy-and-paste connections made before its API connection existed:
             // manual connections tagged with config.provider (or, without the tag, named after the card).
             .filter((c) => (c.platform === provider && c.method !== "manual") || manualBuilderOf(c) === provider)
@@ -65,13 +66,13 @@ export function useProviderAccounts(siteId: number | undefined, brandSlug: strin
       }
       // Replit, copy and paste (hidden for now):
       // if (provider === "replit") {
-      //   return [provider, (publishing.data ?? []).filter((c) => manualBuilderOf(c) === provider).map(publishingAccount)];
+      //   return [provider, (publishingData ?? []).filter((c) => manualBuilderOf(c) === provider).map(publishingAccount)];
       // }
       // Copy and paste: Next.js apps on their own card, every other manual connection on the general one.
       if (provider === "nextjs" || provider === "manual") {
         return [
           provider,
-          (publishing.data ?? [])
+          (publishingData ?? [])
             .filter(
               (c) =>
                 c.method === "manual" &&
@@ -85,7 +86,7 @@ export function useProviderAccounts(siteId: number | undefined, brandSlug: strin
       if (PROVIDERS[provider].method === "webhook") {
         return [
           provider,
-          (publishing.data ?? [])
+          (publishingData ?? [])
             .filter((c) => c.method === "webhook" && (c.platform === provider || c.config?.provider === provider))
             .map(publishingAccount),
         ];
@@ -93,10 +94,10 @@ export function useProviderAccounts(siteId: number | undefined, brandSlug: strin
       // The feed is a link, not a connection.
       if (provider === "rss") return [provider, []];
       if (provider === "wordpressCom") {
-        return [provider, (publishing.data ?? []).filter((c) => c.platform === "wordpress_com").map(publishingAccount)];
+        return [provider, (publishingData ?? []).filter((c) => c.platform === "wordpress_com").map(publishingAccount)];
       }
       if (provider === "searchConsole") {
-        const connection = gsc.data?.connection;
+        const connection = gscConnection;
         return [
           provider,
           connection && isGscReady(connection)
@@ -122,6 +123,18 @@ export function useProviderAccounts(siteId: number | undefined, brandSlug: strin
       ];
     }),
   ) as Record<IntegrationProvider, ProviderAccount[]>;
+}
+
+/**
+ * Accounts per provider for one site: publishing connections and Search
+ * Console from the backend, Analytics and Telegram from the browser store
+ * (no endpoint yet).
+ */
+export function useProviderAccounts(siteId: number | undefined, brandSlug: string) {
+  const publishing = usePublishingConnections(siteId);
+  const gsc = useGscOverview(siteId);
+  const local = useIntegrations((s) => s.connections);
+  const accounts = mapProviderAccounts(publishing.data, gsc.data?.connection, local, brandSlug);
 
   return {
     accounts,
