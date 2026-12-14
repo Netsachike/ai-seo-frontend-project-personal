@@ -148,7 +148,7 @@ export type LoginWorkspaces = {
   all_user_workspaces: AllUserWorkspace[];
 };
 
-const storeLoginWorkspaces = (user: User) => {
+export const storeLoginWorkspaces = (user: User) => {
   try {
     const value: LoginWorkspaces = {
       active_workspace: user.active_workspace ?? null,
