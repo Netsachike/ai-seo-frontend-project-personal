@@ -8,6 +8,11 @@ import { cn } from "@/lib/utils";
 import { toast } from "@/lib/toast";
 import { getErrorMessage } from "@/lib/errors";
 import type { DataForSeoBillingMode } from "@/types/types";
+import { CREDIT_TOPUP_PRICE_IDS, type CreditTopUp } from "@/lib/paddle-config";
+import { CREDIT_TOPUP_PRICES } from "@/config/pricing";
+import { PaddleContext } from "@/providers/paddle-provider";
+import { usePaddlePrices, useWholeDollars } from "@/features/account/use-paddle-prices";
+import { usePaddleCheckout } from "@/features/account/use-paddle-checkout";
 import {
   isNotAvailableYet,
   openDataForSeoConnect,
@@ -109,7 +114,72 @@ function BillingModeCard() {
           })}
         </RadioGroup>
       )}
+      {status.enabled && !status.isPending && status.billingMode === "rankoya_credits" && <CreditTopUps />}
     </Card>
+  );
+}
+
+const TOPUPS = Object.keys(CREDIT_TOPUP_PRICE_IDS) as CreditTopUp[];
+const TOPUP_PRICE_IDS = Object.values(CREDIT_TOPUP_PRICE_IDS);
+
+/**
+ * One-time credit top-ups, shown while billing is on Rankoya credits. Prices
+ * come from Paddle (skeleton while loading); the hardcoded amounts show only
+ * when Paddle has no price. Each button opens the Paddle checkout overlay.
+ */
+function CreditTopUps() {
+  const t = useTranslations("account.dataforseo.billing.packs");
+  const { paddleReady, paddleConfigured } = React.useContext(PaddleContext);
+  const prices = usePaddlePrices(TOPUP_PRICE_IDS);
+  const wholeDollars = useWholeDollars();
+  const openCheckout = usePaddleCheckout();
+
+  return (
+    <section aria-labelledby="credit-topups-title" className="flex flex-col gap-3 border-t border-border pt-4">
+      <div className="flex flex-col gap-0.5">
+        <h3 id="credit-topups-title" className="text-small font-semibold text-fg">
+          {t("title")}
+        </h3>
+        <p className="text-small text-fg-2">{t("body")}</p>
+      </div>
+      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {TOPUPS.map((pack) => {
+          const priceId = CREDIT_TOPUP_PRICE_IDS[pack];
+          const live = prices.get(priceId);
+          const loading = live === undefined;
+          const price = live ?? wholeDollars(CREDIT_TOPUP_PRICES[pack]);
+          const label = !priceId
+            ? t("unavailable")
+            : !paddleConfigured
+              ? t("checkoutOff")
+              : t("buy", { price });
+          return (
+            <li key={pack} className="flex flex-col gap-3 rounded-md border border-border p-4">
+              <span className="flex items-center gap-2">
+                <CoinsIcon aria-hidden className="size-4 shrink-0 text-fg-3" />
+                {loading ? (
+                  <>
+                    <Skeleton className="h-7 w-16" />
+                    <span className="sr-only">{t("loading")}</span>
+                  </>
+                ) : (
+                  <span className="text-metric text-fg">{price}</span>
+                )}
+              </span>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="w-full"
+                disabled={loading || !priceId || !paddleReady}
+                onClick={() => openCheckout(priceId)}
+              >
+                {loading ? <Skeleton className="h-4 w-24" /> : label}
+              </Button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 

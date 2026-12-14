@@ -2788,7 +2788,15 @@
         },
         "saved": "Billing updated.",
         "saveFailed": "Couldn't update billing. Try again.",
-        "notAvailable": "Switching billing isn't available yet. Try again soon."
+        "notAvailable": "Switching billing isn't available yet. Try again soon.",
+        "packs": {
+          "title": "Top up your credits",
+          "body": "One-time payment. Credits are added to your wallet once the payment goes through.",
+          "buy": "Buy {price} credits",
+          "unavailable": "Not on sale yet",
+          "checkoutOff": "Checkout not connected",
+          "loading": "Loading price"
+        }
       },
       "card": {
         "title": "DataForSEO account",

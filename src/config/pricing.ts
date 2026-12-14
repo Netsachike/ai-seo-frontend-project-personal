@@ -1,4 +1,4 @@
-import type { CreditPack, PaidPlan } from "@/lib/paddle-config";
+import type { CreditPack, CreditTopUp, PaidPlan } from "@/lib/paddle-config";
 
 /**
  * Default display prices in USD, all one-time. The upgrade page asks Paddle
@@ -37,4 +37,12 @@ export const CREDIT_PACKS: Record<CreditPack, { price: number | null; credits: n
   credit_pack_xl: { price: 197, credits: 5000 },
   // Spec: 1,000 credits at $20–30, no affiliate commission. Price not fixed yet.
   credit_pack_in_app: { price: null, credits: 1000 },
+};
+
+/** Default USD price of each credit top-up, shown only when Paddle has no live price. */
+export const CREDIT_TOPUP_PRICES: Record<CreditTopUp, number> = {
+  credits_20: 20,
+  credits_30: 30,
+  credits_40: 40,
+  credits_50: 50,
 };
